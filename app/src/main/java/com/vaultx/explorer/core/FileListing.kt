@@ -42,11 +42,15 @@ fun listFolder(folder: File, sort: SortOrder, showHidden: Boolean): List<FileIte
         .sortedWith(sort.comparator())
 }
 
-/** Finds files and folders whose name contains [query], reading folders only as results are taken. */
-fun searchFiles(root: File, query: String, showHidden: Boolean): Sequence<FileItem> {
+/**
+ * Finds files and folders whose name contains [query], reading folders only as results are taken.
+ * [onVisit] is called for every file looked at, and can throw to stop a long search.
+ */
+fun searchFiles(root: File, query: String, showHidden: Boolean, onVisit: () -> Unit = {}): Sequence<FileItem> {
     val wanted = query.trim()
     if (wanted.isEmpty()) return emptySequence()
     return walk(root, showHidden)
+        .onEach { onVisit() }
         .filter { it != root && it.name.contains(wanted, ignoreCase = true) }
         .mapNotNull { it.toItem() }
 }

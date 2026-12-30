@@ -111,3 +111,17 @@ class TrashBinTest {
         assertEquals(f, bin.entries().single().original)
     }
 }
+
+class DaysLeftTest {
+    private fun entry(deletedAt: Long?) = TrashEntry("1", "a", File("/v/a"), deletedAt, 0, false, File("/v/a"))
+
+    @Test fun `counts down from 30 and never shows zero before it expires`() {
+        assertEquals(30, entry(0).daysLeft(0))
+        assertEquals(1, entry(0).daysLeft(30 * DAY_MILLIS - 1))
+        assertEquals(0, entry(0).daysLeft(31 * DAY_MILLIS))
+    }
+
+    @Test fun `stays within 30 when the clock was set back`() = assertEquals(30, entry(100 * DAY_MILLIS).daysLeft(0))
+
+    @Test fun `is unknown without a date`() = assertNull(entry(null).daysLeft(0))
+}

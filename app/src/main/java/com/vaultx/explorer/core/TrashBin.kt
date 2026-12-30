@@ -17,7 +17,13 @@ data class TrashEntry(
     val size: Long,
     val isDirectory: Boolean,
     val stored: File,
-)
+) {
+    /** Whole days until the file is deleted for good, rounded up. */
+    fun daysLeft(now: Long): Int? = deletedAt?.let {
+        val left = it + TRASH_DAYS * DAY_MILLIS - now
+        ((left + DAY_MILLIS - 1) / DAY_MILLIS).coerceIn(0, TRASH_DAYS.toLong()).toInt()
+    }
+}
 
 /**
  * The trash bin of one storage volume. Staying on the volume makes deleting and restoring quick renames.
