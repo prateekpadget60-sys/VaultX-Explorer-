@@ -140,9 +140,9 @@ private fun isLocked(folder: File, root: File) =
 @Composable
 private fun UnreadableFolder(folder: File, root: File, modifier: Modifier) {
     if (isLocked(folder, root)) {
-        EmptyState(R.drawable.ic_lock, stringResource(R.string.folder_locked_title), stringResource(R.string.folder_locked_body), modifier)
+        EmptyState(R.drawable.ic_lock, stringResource(R.string.folder_locked_title), modifier, stringResource(R.string.folder_locked_body))
     } else {
-        EmptyState(R.drawable.ic_folder_off, stringResource(R.string.folder_unreadable_title), stringResource(R.string.folder_unreadable_body), modifier)
+        EmptyState(R.drawable.ic_folder_off, stringResource(R.string.folder_unreadable_title), modifier, stringResource(R.string.folder_unreadable_body))
     }
 }
 
@@ -369,8 +369,8 @@ fun SocialScreen(container: AppContainer, actions: FileActions, app: SocialApp, 
             all.isEmpty() -> EmptyState(
                 R.drawable.ic_folder,
                 stringResource(R.string.social_empty_title, name),
-                stringResource(R.string.social_empty_body, name),
                 modifier,
+                stringResource(R.string.social_empty_body, name),
             )
             shown.isEmpty() -> EmptyState(R.drawable.ic_folder, stringResource(R.string.category_empty), modifier = modifier)
             else -> FileCollection(shown, filter?.isVisual == true, selection, actions::open, modifier)

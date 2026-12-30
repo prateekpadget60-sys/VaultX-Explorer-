@@ -144,7 +144,7 @@ fun PanelAction(@DrawableRes icon: Int, label: Int, modifier: Modifier = Modifie
 }
 
 @Composable
-fun EmptyState(@DrawableRes icon: Int, title: String, body: String? = null, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) {
+fun EmptyState(@DrawableRes icon: Int, title: String, modifier: Modifier = Modifier, body: String? = null, action: @Composable () -> Unit = {}) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 72.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

@@ -137,6 +137,7 @@ private fun Explorer(container: AppContainer) {
     val actions = remember { FileActions(context, container, scope, snackbars) { nav.openFolder(it) } }
     val running by container.runner.running.collectAsStateWithLifecycle()
 
+    val undoLabel = stringResource(R.string.undo)
     LaunchedEffect(Unit) {
         container.runner.outcomes.collect { outcome ->
             launch {
@@ -144,7 +145,7 @@ private fun Explorer(container: AppContainer) {
                 val undo = (outcome as? Outcome.Trashed)?.entries.orEmpty()
                 val result = snackbars.showSnackbar(
                     outcomeMessage(context, outcome),
-                    actionLabel = if (undo.isEmpty()) null else context.getString(R.string.undo),
+                    actionLabel = if (undo.isEmpty()) null else undoLabel,
                     duration = SnackbarDuration.Long,
                 )
                 if (result == SnackbarResult.ActionPerformed) actions.restore(undo)

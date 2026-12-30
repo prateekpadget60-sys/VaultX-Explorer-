@@ -1,5 +1,6 @@
 package com.vaultx.explorer.data
 
+import android.annotation.SuppressLint
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationChannel
@@ -24,7 +25,13 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Keeps the app awake, with a notification, while the OperationRunner works on a long job. */
+/**
+ * Keeps the app awake while the OperationRunner works on a long job.
+ *
+ * From Android 13 the notification shows only if the user allows notifications. VaultX will ask when it gets the
+ * weekly cleanup reminder. The service works either way, and progress always shows inside the app.
+ */
+@SuppressLint("NotificationPermission")
 class TransferService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val runner get() = (application as VaultXApp).container.runner

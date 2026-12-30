@@ -217,7 +217,7 @@ class FileActions(
         }
         AlertDialog(
             onDismissRequest = close,
-            title = { Text(stringResource(R.string.conflict_title)) },
+            title = { Text(pluralStringResource(R.plurals.conflict_title, d.names.size)) },
             text = { Text(pluralStringResource(R.plurals.conflict_body, d.names.size, d.names.size, d.names.first())) },
             confirmButton = {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {

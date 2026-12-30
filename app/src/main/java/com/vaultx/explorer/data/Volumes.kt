@@ -19,7 +19,9 @@ class Volumes(private val context: Context) {
         it.directory != null && (it.state == Environment.MEDIA_MOUNTED || it.state == Environment.MEDIA_MOUNTED_READ_ONLY)
     }
 
-    fun roots(): List<File> = mounted().mapNotNull { it.directory }
+    @Volatile private var knownRoots = emptyList<File>()
+
+    fun roots(): List<File> = mounted().mapNotNull { it.directory }.also { knownRoots = it }
 
     /** Phone storage first, then memory cards and USB drives. */
     fun list(): List<Volume> = mounted().sortedByDescending { it.isPrimary }.map {
@@ -33,7 +35,9 @@ class Volumes(private val context: Context) {
         ?.let { if (it.isPrimary) context.getString(R.string.phone_storage) else it.getDescription(context) }
         ?: root.name
 
-    fun rootOf(file: File): File? = roots().firstOrNull { file.startsWith(it) }
+    /** Called for every file on the phone, so it only asks Android when the last answer does not cover [file]. */
+    fun rootOf(file: File): File? =
+        knownRoots.firstOrNull { file.startsWith(it) } ?: roots().firstOrNull { file.startsWith(it) }
 
     /** The size printed on the box, including the part Android itself takes up. */
     private fun phoneSpace(root: File): Pair<Long, Long> = try {

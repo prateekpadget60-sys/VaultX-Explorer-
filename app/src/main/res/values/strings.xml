@@ -14,7 +14,6 @@
     <string name="more_short">More</string>
     <string name="search">Search</string>
     <string name="clear">Clear</string>
-    <string name="retry">Try again</string>
 
     <string name="social_title">Social media</string>
     <string name="social_none">WhatsApp, Instagram, Telegram and similar apps appear here once they are installed.</string>
@@ -129,14 +128,17 @@
     <string name="paste_hint">Open the folder you want first.</string>
     <string name="copy_here">Copy here</string>
     <string name="move_here">Move here</string>
-    <string name="conflict_title">Some names are already used here</string>
+    <plurals name="conflict_title">
+        <item quantity="one">This name is already used here</item>
+        <item quantity="other">Some names are already used here</item>
+    </plurals>
     <plurals name="conflict_body">
         <item quantity="one">“%2$s” is already in this folder. If you replace it, the old one goes to the trash bin.</item>
         <item quantity="other">“%2$s” and others, %1$d in all, are already in this folder. If you replace them, the old ones go to the trash bin.</item>
     </plurals>
     <string name="keep_both">Keep both</string>
     <string name="replace">Replace</string>
-    <string name="skip">Skip these</string>
+    <string name="skip">Skip</string>
 
     <string name="job_copy">Copying</string>
     <string name="job_move">Moving</string>

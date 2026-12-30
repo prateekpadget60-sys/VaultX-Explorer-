@@ -67,8 +67,8 @@ fun TrashScreen(container: AppContainer, actions: FileActions, onBack: () -> Uni
             entries.isEmpty() -> EmptyState(
                 R.drawable.ic_delete,
                 stringResource(R.string.trash_empty_title),
-                stringResource(R.string.trash_empty_body),
                 Modifier.padding(padding),
+                stringResource(R.string.trash_empty_body),
             )
             else -> LazyColumn(Modifier.padding(padding)) {
                 item {
