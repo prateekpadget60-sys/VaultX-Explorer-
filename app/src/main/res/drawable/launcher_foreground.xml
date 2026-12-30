@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- A folder with a vault dial -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M31,38 a4,4 0 0 1 4,-4 h13 l6,6 h19 a4,4 0 0 1 4,4 v27 a4,4 0 0 1 -4,4 h-38 a4,4 0 0 1 -4,-4 z" />
+    <path android:strokeColor="#1E5247" android:strokeWidth="3.5"
+        android:pathData="M54,49 a8.5,8.5 0 1 1 -0.01,0 z" />
+    <path android:strokeColor="#1E5247" android:strokeWidth="3.5" android:strokeLineCap="round"
+        android:pathData="M54,57.5 L59.5,52" />
+</vector>

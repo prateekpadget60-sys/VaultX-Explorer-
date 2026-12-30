@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VaultX</string>
+
+    <string name="access_title">Let VaultX see your files</string>
+    <string name="access_body">VaultX needs access to all files to show your folders, move files and keep deleted files in its trash bin.</string>
+    <string name="access_privacy">It works on this phone only. VaultX has no internet access, so your files stay here.</string>
+    <string name="access_steps">On the next screen, turn on “Allow access to manage all files”, then come back.</string>
+    <string name="access_button">Open file access setting</string>
+
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="more">More options</string>
+    <string name="more_short">More</string>
+    <string name="search">Search</string>
+    <string name="clear">Clear</string>
+
+    <string name="social_title">Social media</string>
+    <string name="social_none">WhatsApp, Instagram, Telegram and similar apps appear here once they are installed.</string>
+    <string name="social_whatsapp">WhatsApp</string>
+    <string name="social_whatsapp_business">WhatsApp Business</string>
+    <string name="social_instagram">Instagram</string>
+    <string name="social_telegram">Telegram</string>
+    <string name="social_facebook">Facebook</string>
+    <string name="social_messenger">Messenger</string>
+    <string name="social_snapchat">Snapchat</string>
+    <string name="social_x">X</string>
+    <string name="social_signal">Signal</string>
+    <string name="social_empty_title">No saved files from %1$s</string>
+    <string name="social_empty_body">VaultX can show files that %1$s has saved to phone storage. Files kept inside the app appear here after you save them.</string>
+
+    <string name="storage_title">Storage</string>
+    <string name="phone_storage">Phone storage</string>
+    <string name="storage_used">%1$s used of %2$s</string>
+    <string name="storage_free">%1$s free</string>
+    <string name="storage_bar">%1$s: %2$s used of %3$s</string>
+    <string name="category_photo">Photos</string>
+    <string name="category_video">Videos</string>
+    <string name="category_audio">Audio</string>
+    <string name="category_document">Documents</string>
+    <string name="category_rest">Apps, system and other files</string>
+    <string name="category_all">All</string>
+    <string name="category_empty">No files here</string>
+    <string name="counting">Counting…</string>
+
+    <string name="trash_title">Trash bin</string>
+    <string name="trash_empty_title">The trash bin is empty</string>
+    <string name="trash_empty_body">Files you delete wait here for 30 days, so you can put them back.</string>
+    <string name="trash_note">Files are deleted for good after 30 days.</string>
+    <string name="trash_empty_action">Empty trash</string>
+    <string name="trash_restore">Restore</string>
+    <string name="trash_delete_forever">Delete for good</string>
+    <string name="trash_forever_body">%1$s will be freed. You can’t undo this.</string>
+    <string name="trash_no_date">Deletion date unknown</string>
+    <plurals name="trash_days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+
+    <string name="folder_empty">This folder is empty</string>
+    <string name="folder_locked_title">This folder is locked by Android</string>
+    <string name="folder_locked_body">Android keeps other apps’ private folders closed to every file app.</string>
+    <string name="folder_unreadable_title">This folder can’t be opened</string>
+    <string name="folder_unreadable_body">It may have been moved or deleted, or the memory card was removed.</string>
+    <string name="sort">Sort</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_date">Date</string>
+    <string name="sort_size">Size</string>
+    <string name="sort_type">Type</string>
+    <string name="sort_ascending">ascending</string>
+    <string name="sort_descending">descending</string>
+    <string name="show_hidden">Show hidden files</string>
+    <string name="hide_hidden">Hide hidden files</string>
+    <string name="new_folder">New folder</string>
+    <string name="create">Create</string>
+    <string name="folder_name">Folder name</string>
+
+    <string name="search_hint">Search in %1$s</string>
+    <string name="search_hint_all">Search all files</string>
+    <string name="search_start">Type part of a file or folder name.</string>
+    <string name="search_none">Nothing called “%1$s”</string>
+    <string name="search_busy">Searching…</string>
+    <plurals name="search_found">
+        <item quantity="one">%1$d result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
+    <string name="search_limit">Showing the first %1$d results. Type more of the name to narrow them down.</string>
+
+    <plurals name="selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="files">
+        <item quantity="one">%1$s file</item>
+        <item quantity="other">%1$s files</item>
+    </plurals>
+    <string name="count_and_size">%1$s · %2$s</string>
+    <string name="select_all">Select all</string>
+    <string name="end_selection">End selection</string>
+    <string name="copy">Copy</string>
+    <string name="move">Move</string>
+    <string name="delete">Delete</string>
+    <string name="share">Share</string>
+    <string name="rename">Rename</string>
+    <string name="details">Details</string>
+    <string name="open_folder">Open its folder</string>
+    <string name="new_name">New name</string>
+
+    <plurals name="delete_title">
+        <item quantity="one">Move %1$d item to the trash bin?</item>
+        <item quantity="other">Move %1$d items to the trash bin?</item>
+    </plurals>
+    <plurals name="forever_title">
+        <item quantity="one">Delete %1$d item for good?</item>
+        <item quantity="other">Delete %1$d items for good?</item>
+    </plurals>
+    <string name="delete_body">%1$s. You can restore from the trash bin for 30 days.</string>
+    <string name="move_to_trash">Move to trash</string>
+
+    <plurals name="paste_copy">
+        <item quantity="one">Copy %1$d item here?</item>
+        <item quantity="other">Copy %1$d items here?</item>
+    </plurals>
+    <plurals name="paste_move">
+        <item quantity="one">Move %1$d item here?</item>
+        <item quantity="other">Move %1$d items here?</item>
+    </plurals>
+    <string name="paste_hint">Open the folder you want first.</string>
+    <string name="copy_here">Copy here</string>
+    <string name="move_here">Move here</string>
+    <plurals name="conflict_title">
+        <item quantity="one">This name is already used here</item>
+        <item quantity="other">Some names are already used here</item>
+    </plurals>
+    <plurals name="conflict_body">
+        <item quantity="one">“%2$s” is already in this folder. If you replace it, the old one goes to the trash bin.</item>
+        <item quantity="other">“%2$s” and others, %1$d in all, are already in this folder. If you replace them, the old ones go to the trash bin.</item>
+    </plurals>
+    <string name="keep_both">Keep both</string>
+    <string name="replace">Replace</string>
+    <string name="skip">Skip</string>
+
+    <string name="job_copy">Copying</string>
+    <string name="job_move">Moving</string>
+    <string name="job_delete">Moving to the trash bin</string>
+    <string name="job_restore">Restoring</string>
+    <string name="job_delete_forever">Deleting</string>
+    <string name="job_progress">%1$s of %2$s</string>
+    <string name="channel_transfers">Copy and move progress</string>
+    <string name="busy">Wait for the current job to finish first.</string>
+
+    <plurals name="done_copy"><item quantity="one">%1$d item copied</item><item quantity="other">%1$d items copied</item></plurals>
+    <plurals name="done_move"><item quantity="one">%1$d item moved</item><item quantity="other">%1$d items moved</item></plurals>
+    <plurals name="done_trash"><item quantity="one">%1$d item moved to the trash bin</item><item quantity="other">%1$d items moved to the trash bin</item></plurals>
+    <plurals name="done_restore"><item quantity="one">%1$d item restored</item><item quantity="other">%1$d items restored</item></plurals>
+    <plurals name="done_forever"><item quantity="one">%1$d item deleted for good</item><item quantity="other">%1$d items deleted for good</item></plurals>
+    <plurals name="failed_copy"><item quantity="one">%1$d item couldn’t be copied.</item><item quantity="other">%1$d items couldn’t be copied.</item></plurals>
+    <plurals name="failed_move"><item quantity="one">%1$d item couldn’t be moved.</item><item quantity="other">%1$d items couldn’t be moved.</item></plurals>
+    <plurals name="failed_trash"><item quantity="one">%1$d item couldn’t be deleted.</item><item quantity="other">%1$d items couldn’t be deleted.</item></plurals>
+    <plurals name="failed_restore"><item quantity="one">%1$d item couldn’t be restored.</item><item quantity="other">%1$d items couldn’t be restored.</item></plurals>
+    <string name="why_space">There isn’t enough free space.</string>
+    <string name="why_itself">A folder can’t go inside itself.</string>
+    <string name="why_missing">It’s no longer there.</string>
+    <string name="why_not_removed">It was copied, but the original couldn’t be removed.</string>
+    <string name="cancelled">Stopped. Items already finished stay where they are.</string>
+    <string name="nothing_changed">Nothing to do. The items are already here.</string>
+    <string name="undo">Undo</string>
+
+    <string name="name_empty">Enter a name.</string>
+    <string name="name_bad">Names can’t contain \" * / : &lt; &gt; ? \\ |</string>
+    <string name="name_long">This name is too long.</string>
+    <string name="name_taken">This name is already used here.</string>
+    <string name="name_refused">Android didn’t allow this name or change.</string>
+
+    <string name="open_none">No app on this phone can open this file.</string>
+    <string name="open_apk">VaultX can’t install apps.</string>
+    <string name="share_limit">Share up to %1$d files at a time.</string>
+    <string name="protected_items">Android needs this folder, so it can’t be changed.</string>
+    <string name="detail_location">Location</string>
+    <string name="detail_size">Size</string>
+    <string name="detail_modified">Changed</string>
+    <string name="close">Close</string>
+</resources>

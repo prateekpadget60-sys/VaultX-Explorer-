@@ -1,0 +1,66 @@
+package com.vaultx.explorer.ui
+
+import android.content.Context
+import android.text.format.DateUtils
+import android.text.format.Formatter
+import androidx.annotation.DrawableRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.vaultx.explorer.R
+import com.vaultx.explorer.core.FileCategory
+import com.vaultx.explorer.core.FileItem
+import com.vaultx.explorer.core.Measure
+import com.vaultx.explorer.core.NameProblem
+import java.text.NumberFormat
+
+fun Context.bytes(size: Long): String = Formatter.formatShortFileSize(this, size)
+
+fun Context.date(millis: Long): String =
+    DateUtils.formatDateTime(this, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH)
+
+@Composable
+fun fileCount(count: Int): String =
+    pluralStringResource(R.plurals.files, count, NumberFormat.getIntegerInstance().format(count))
+
+@Composable
+fun countAndSize(measure: Measure): String =
+    stringResource(R.string.count_and_size, fileCount(measure.fileCount), LocalContext.current.bytes(measure.bytes))
+
+@Composable
+fun FileItem.subtitle(): String {
+    val context = LocalContext.current
+    val date = context.date(modifiedAt)
+    return if (isDirectory) date else stringResource(R.string.count_and_size, context.bytes(size), date)
+}
+
+@get:DrawableRes
+val FileCategory.icon: Int
+    get() = when (this) {
+        FileCategory.PHOTO -> R.drawable.ic_image
+        FileCategory.VIDEO -> R.drawable.ic_movie
+        FileCategory.AUDIO -> R.drawable.ic_music_note
+        FileCategory.DOCUMENT -> R.drawable.ic_description
+        FileCategory.APP -> R.drawable.ic_apk_document
+        FileCategory.ARCHIVE -> R.drawable.ic_folder_zip
+        FileCategory.OTHER -> R.drawable.ic_draft
+    }
+
+val FileCategory.label: Int
+    get() = when (this) {
+        FileCategory.PHOTO -> R.string.category_photo
+        FileCategory.VIDEO -> R.string.category_video
+        FileCategory.AUDIO -> R.string.category_audio
+        FileCategory.DOCUMENT -> R.string.category_document
+        else -> R.string.category_rest
+    }
+
+val NameProblem.message: Int
+    get() = when (this) {
+        NameProblem.EMPTY -> R.string.name_empty
+        NameProblem.BAD_CHARACTER -> R.string.name_bad
+        NameProblem.TOO_LONG -> R.string.name_long
+        NameProblem.TAKEN -> R.string.name_taken
+        NameProblem.REFUSED -> R.string.name_refused
+    }
