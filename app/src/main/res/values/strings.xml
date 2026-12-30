@@ -114,7 +114,7 @@
         <item quantity="one">Delete %1$d item for good?</item>
         <item quantity="other">Delete %1$d items for good?</item>
     </plurals>
-    <string name="delete_body">%1$s. You can restore them from the trash bin for 30 days.</string>
+    <string name="delete_body">%1$s. You can restore from the trash bin for 30 days.</string>
     <string name="move_to_trash">Move to trash</string>
 
     <plurals name="paste_copy">

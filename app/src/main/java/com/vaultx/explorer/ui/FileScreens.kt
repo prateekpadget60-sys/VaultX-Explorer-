@@ -68,6 +68,7 @@ private fun FileScreen(
     inFolder: Boolean,
     onPickedUp: () -> Unit,
     topBar: @Composable () -> Unit,
+    belowBar: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     content: @Composable (Modifier, Selection) -> Unit,
 ) {
@@ -76,7 +77,11 @@ private fun FileScreen(
     val chosen = remember(items, selection) { items.filter { it.file.path in selection } }
     Scaffold(
         topBar = {
-            if (selection.active) SelectionBar(chosen.size, selection::clear) { selection.replace(items.map { it.file.path }) } else topBar()
+            Column {
+                if (selection.active) SelectionBar(chosen.size, selection::clear) { selection.replace(items.map { it.file.path }) } else topBar()
+                // Stays while selecting, so the list does not jump under the user's finger.
+                belowBar()
+            }
         },
         bottomBar = {
             if (selection.active) SelectionActions(chosen, actions, inFolder, onPickedUp, selection::clear) else bottomBar()
@@ -107,15 +112,13 @@ fun BrowseScreen(
         inFolder = true,
         onPickedUp = {},
         topBar = {
-            Column {
-                ScreenBar({ BarTitle(if (folder == root) rootLabel else folder.name) }, onBack) {
-                    GlyphButton(R.drawable.ic_search, R.string.search) { onSearch(folder) }
-                    SortMenu(settings.sort) { container.settings.setBrowse(settings.copy(sort = it)) }
-                    FolderMenu(settings, onNewFolder = { actions.newFolder(folder) }, onSettings = container.settings::setBrowse)
-                }
-                if (folder != root) Breadcrumbs(root, rootLabel, folder, onFolder)
+            ScreenBar({ BarTitle(if (folder == root) rootLabel else folder.name) }, onBack) {
+                GlyphButton(R.drawable.ic_search, R.string.search) { onSearch(folder) }
+                SortMenu(settings.sort) { container.settings.setBrowse(settings.copy(sort = it)) }
+                FolderMenu(settings, onNewFolder = { actions.newFolder(folder) }, onSettings = container.settings::setBrowse)
             }
         },
+        belowBar = { if (folder != root) Breadcrumbs(root, rootLabel, folder, onFolder) },
         bottomBar = {
             clipboard?.let { PasteBar(it, onCancel = { container.clipboard.value = null }) { actions.paste(folder) } }
         },
@@ -347,17 +350,17 @@ fun SocialScreen(container: AppContainer, actions: FileActions, app: SocialApp, 
         inFolder = false,
         onPickedUp = onPickedUp,
         topBar = {
-            Column {
-                ScreenBar({ BarTitle(name) }, onBack)
-                if (!all.isNullOrEmpty()) {
-                    val counts = remember(all) { all.groupingBy { it.category }.eachCount() }
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
-                        FilterChip(filter == null, { filterName = null }, { Text("${stringResource(R.string.category_all)} ${all.size}") })
-                        for (category in HOME_CATEGORIES) {
-                            val count = counts[category] ?: 0
-                            if (count > 0 || filter == category) {
-                                FilterChip(filter == category, { filterName = category.name }, { Text("${stringResource(category.label)} $count") })
-                            }
+            ScreenBar({ BarTitle(name) }, onBack)
+        },
+        belowBar = {
+            if (!all.isNullOrEmpty()) {
+                val counts = remember(all) { all.groupingBy { it.category }.eachCount() }
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
+                    FilterChip(filter == null, { filterName = null }, { Text("${stringResource(R.string.category_all)} ${all.size}") })
+                    for (category in HOME_CATEGORIES) {
+                        val count = counts[category] ?: 0
+                        if (count > 0 || filter == category) {
+                            FilterChip(filter == category, { filterName = category.name }, { Text("${stringResource(category.label)} $count") })
                         }
                     }
                 }
