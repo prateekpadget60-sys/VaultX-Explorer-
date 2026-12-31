@@ -85,6 +85,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object TrashRoute
 @Serializable data object VaultRoute
 @Serializable data object DuplicatesRoute
+@Serializable data object ShareRoute
 
 @Composable
 fun VaultXRoot(container: AppContainer) {
@@ -288,6 +289,7 @@ private fun NavGraphBuilder.screens(nav: NavHostController, container: AppContai
             onVolume = { nav.openFolder(it.root) },
             onVault = { nav.navigate(VaultRoute) },
             onDuplicates = { nav.navigate(DuplicatesRoute) },
+            onShare = { nav.navigate(ShareRoute) },
             onTrash = { nav.navigate(TrashRoute) },
             onSearch = { nav.navigate(SearchRoute()) },
         )
@@ -309,6 +311,7 @@ private fun NavGraphBuilder.screens(nav: NavHostController, container: AppContai
     screen<TrashRoute> { TrashScreen(container, actions, back) }
     screen<VaultRoute> { VaultScreen(container, actions, back) }
     screen<DuplicatesRoute> { DuplicatesScreen(container, actions, back) }
+    screen<ShareRoute> { ShareScreen(container.share, back) }
 }
 
 /** A screen whose icons can travel to and from others. */
