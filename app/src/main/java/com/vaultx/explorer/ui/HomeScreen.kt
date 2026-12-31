@@ -75,6 +75,7 @@ fun HomeScreen(
     onRemote: () -> Unit,
     onVault: () -> Unit,
     onDuplicates: () -> Unit,
+    onShare: () -> Unit,
     onTrash: () -> Unit,
     onSearch: () -> Unit,
 ) {
@@ -116,6 +117,8 @@ fun HomeScreen(
             CategoryTiles(summaries, onCategory, Modifier.appear(2))
             Column(Modifier.padding(horizontal = 12.dp).appear(3), RowGap) {
                 ToolRow(R.drawable.ic_cloud, R.string.remote_title, stringResource(R.string.remote_home), Place(0, 4), onRemote)
+                val sharing by container.share.state.collectWhenStill()
+                ToolRow(R.drawable.ic_devices, R.string.share_title, shareSummary(sharing), Place(0, 4), onShare)
                 ToolRow(R.drawable.ic_lock, R.string.vault_title, stringResource(R.string.vault_home), Place(1, 4), onVault)
                 ToolRow(R.drawable.ic_content_copy, R.string.duplicates_title, stringResource(R.string.duplicates_home), Place(2, 4), onDuplicates)
                 ToolRow(

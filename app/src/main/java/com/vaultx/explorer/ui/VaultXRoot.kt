@@ -90,6 +90,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class ConnectionFormRoute(val kind: String, val id: String? = null)
 /** [trail] is a list of [Crumb], from the first folder below the root to the one shown. */
 @Serializable data class RemoteRoute(val id: String, val trail: String = "[]")
+@Serializable data object ShareRoute
 
 @Composable
 fun VaultXRoot(container: AppContainer) {
@@ -283,6 +284,7 @@ private fun Screens(nav: NavHostController, container: AppContainer, actions: Fi
                 onRemote = { nav.navigate(ConnectionsRoute) },
                 onVault = { nav.navigate(VaultRoute) },
                 onDuplicates = { nav.navigate(DuplicatesRoute) },
+                onShare = { nav.navigate(ShareRoute) },
                 onTrash = { nav.navigate(TrashRoute) },
                 onSearch = { nav.navigate(SearchRoute()) },
             )
@@ -322,6 +324,7 @@ private fun NavGraphBuilder.screens(nav: NavHostController, container: AppContai
     screen<VaultRoute> { VaultScreen(container, actions, back) }
     screen<DuplicatesRoute> { DuplicatesScreen(container, actions, back) }
     remoteScreens(nav, container, actions, back, pickDestination)
+    screen<ShareRoute> { ShareScreen(container.share, back) }
 }
 
 internal inline fun <reified T : Any> NavGraphBuilder.screen(crossinline content: @Composable (NavBackStackEntry) -> Unit) =

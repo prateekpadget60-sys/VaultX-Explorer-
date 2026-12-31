@@ -55,6 +55,10 @@ Corners: 12 dp thumbnails, 16 dp buttons in panels, 20 dp cards, 28 dp storage c
 
 With text at 130% or more (`isTextLarge()`), side-by-side layouts stack and the top bar drops its icon.
 
+## On a PC or TV
+
+`assets/web/app.css` repeats the colour roles above as CSS variables, so change both together. The door page is the storage dial again: its ticks light up as the code is typed. Everything can be reached with the arrow keys of a remote, with a focus ring of 3 px, or 5 px on a TV.
+
 ## Motion
 
 | Token | Length | Use |

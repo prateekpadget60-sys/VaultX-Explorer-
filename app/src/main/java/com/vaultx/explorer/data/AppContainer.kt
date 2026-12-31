@@ -42,6 +42,7 @@ class AppContainer(private val context: Context, secrets: SecretBox = KeystoreBo
     val operations = FileOperations(moveToTrash = { trash.put(it) })
     val vault = Vault(File(context.filesDir, VAULT_FOLDER))
     val runner = OperationRunner(scope, operations, trash, vault, { volumes.roots() }, ::reindex)
+    val share = WifiShare(scope, AndroidPhone(context, volumes, mediaIndex), onStart = { ShareService.start(context) })
     val clipboard = MutableStateFlow<Clipboard?>(null)
     val remote = RemoteCenter(context, scope, runner, secrets, trash::put, ::reindex)
 

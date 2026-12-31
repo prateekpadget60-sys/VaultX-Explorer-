@@ -1,6 +1,6 @@
 # VaultX
 
-A file explorer for Android 11 and later. Kotlin, Jetpack Compose. It goes online only for servers and cloud storage that the user adds.
+A file explorer for Android 11 and later. Kotlin, Jetpack Compose. It has no account, no ads and no server of its own. The network is used only for what the user turns on or adds.
 
 ## What works
 
@@ -12,8 +12,23 @@ A file explorer for Android 11 and later. Kotlin, Jetpack Compose. It goes onlin
 - **Zip**: compress files and folders with an optional password (AES-256), and extract zip files
 - **Duplicate files**: finds files with identical contents and always leaves at least one copy
 - **Network and cloud**: browse shared folders (SMB 2 and 3), FTP and FTPS servers, Google Drive and OneDrive; copy files both ways, open, rename, delete and create folders. Passwords and sign-ins are encrypted with a key in Android's keystore
+- **View on PC or TV**: shows the files in any browser on the same Wi-Fi, see below
 
 The cleaner and the apps screen come next.
+
+## View on PC or TV
+
+Off until the user starts it. The phone then shows an address and a 6-digit code to enter in the browser of the PC or TV.
+
+- Read only. No request can change, add or delete anything on the phone.
+- The vault, the trash bin and hidden files are never served. `FileShare.find` decides this for every request, on the real path.
+- After 5 wrong codes there is a pause of 30 seconds and a new code. Disconnecting a device changes the code too.
+- The server listens on the Wi-Fi, hotspot or cable address only, not on the mobile network.
+- It stops by itself when the phone leaves the Wi-Fi for 30 seconds, or after 30 minutes without use.
+- The connection is plain HTTP, because browsers warn about certificates that a phone makes for itself. Anyone who can
+  listen in on the Wi-Fi could read along, and the app says so.
+
+The web page is in `app/src/main/assets/web`. It has no build step, and avoids newer JavaScript so that TVs can run it.
 
 ## Build
 
@@ -51,7 +66,7 @@ in `vaultx.oneDriveClientId`.
 
 | Folder | Holds |
 |---|---|
-| `core` | File work with no Android code in it: listing, copying, the trash bin, the vault, zip files, duplicates, search, social folders. All of it is tested. |
+| `core` | File work with no Android code in it: the web server for PC and TV, listing, copying, the trash bin, the vault, zip files, duplicates, search, social folders. All of it is tested. |
 | `core/remote` | Everything about servers and cloud storage. Each kind is one `RemoteStorage`; to add another, write one and list it in `RemoteCenter.open`. |
 | `data` | What comes from Android: storage volumes, the media index, settings, recent searches, the copy service |
 | `ui` | Screens. Colours, type, cards, charts and motion follow [DESIGN.md](DESIGN.md). |
