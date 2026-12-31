@@ -6,6 +6,7 @@ A file explorer for Android 11 and later. Kotlin, Jetpack Compose, no internet p
 
 - **Home**: folders of the social apps on the phone, then storage use, photos, videos, audio, documents and the trash bin
 - **Explorer**: browse phone storage, memory cards and USB drives that Android mounts; sort, search, copy, move, rename, share, create folders
+- **Search**: from Home across the whole phone, or inside a folder, a type of file or an app. Results show while typing, narrowed by type, date and size. Recent searches stay on the phone.
 - **Trash bin**: deleted files wait 30 days in a hidden `.VaultXTrash` folder on their own volume and can be restored
 - **Private vault**: files move into the app's own storage, where other apps can't see them, and open with the phone's fingerprint, PIN, pattern or password. They are not encrypted a second time by VaultX, and uninstalling deletes them.
 - **Zip**: compress files and folders with an optional password (AES-256), and extract zip files
@@ -31,8 +32,8 @@ signed with the same key, so to build from several machines put a `keystore.prop
 
 | Folder | Holds |
 |---|---|
-| `core` | File work with no Android code in it: listing, copying, the trash bin, the vault, zip files, duplicates, social folders. All of it is tested. |
-| `data` | What comes from Android: storage volumes, the media index, settings, the copy service |
+| `core` | File work with no Android code in it: listing, copying, the trash bin, the vault, zip files, duplicates, search, social folders. All of it is tested. |
+| `data` | What comes from Android: storage volumes, the media index, settings, recent searches, the copy service |
 | `ui` | Screens. Colours, type, cards, charts and motion follow [DESIGN.md](DESIGN.md). |
 
 To support another social app, add it to `core/SocialFolders.kt`, to `queries` in `AndroidManifest.xml`,

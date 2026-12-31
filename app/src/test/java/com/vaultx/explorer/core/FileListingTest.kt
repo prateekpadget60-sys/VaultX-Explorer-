@@ -67,23 +67,6 @@ class FileListingTest {
         }
     }
 
-    @Test fun `search looks in subfolders and ignores case`() {
-        file("Holiday.JPG"); file("trips/goa holiday.mp4"); file("notes.txt"); tmp.newFolder("holidays")
-        val found = searchFiles(tmp.root, "holiday", false).map { it.name }.toSet()
-        assertEquals(setOf("Holiday.JPG", "goa holiday.mp4", "holidays"), found)
-    }
-
-    @Test fun `search skips hidden folders and trash`() {
-        file(".thumbs/pic.jpg"); file("$TRASH_FOLDER/files/1/pic.jpg"); file("pic.jpg")
-        assertEquals(1, searchFiles(tmp.root, "pic", false).count())
-        assertEquals(2, searchFiles(tmp.root, "pic", true).count())
-    }
-
-    @Test fun `search for spaces finds nothing`() {
-        file("a b.txt")
-        assertEquals(0, searchFiles(tmp.root, "  ", false).count())
-    }
-
     @Test fun `measure adds up everything inside`() {
         file("dir/a", 10); file("dir/sub/b", 5); file("c", 1)
         assertEquals(Measure(3, 16), measure(listOf(File(tmp.root, "dir"), File(tmp.root, "c"))))
