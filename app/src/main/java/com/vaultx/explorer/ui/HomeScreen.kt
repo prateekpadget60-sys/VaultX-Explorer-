@@ -34,9 +34,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -90,6 +92,7 @@ fun HomeScreen(
                 GlyphButton(R.drawable.ic_search, R.string.search, onClick = onSearch)
             }
         },
+        snackbarHost = { Snackbars() },
     ) { padding ->
         val state = (home as? Load.Ready)?.value
         if (state == null) {
@@ -110,8 +113,14 @@ fun HomeScreen(
                 val total = totals?.let { t ->
                     t[category].orEmpty().fold(Measure(0, 0)) { a, b -> Measure(a.fileCount + b.fileCount, a.bytes + b.bytes) }
                 }
-                CategoryRow(category, total) { onCategory(category) }
+                CategoryRow(category, total?.let { countAndSize(it) }) { onCategory(category) }
             }
+            // The rest of the bar. Android does not let file apps look inside it, so there is nothing to open.
+            CategoryRow(
+                FileCategory.OTHER,
+                summaries?.let { s -> state.volumes.sumOf { v -> storageSegments(s[v.root].orEmpty(), v.usedBytes).toMap()[FileCategory.OTHER] ?: 0L } }
+                    ?.let { LocalContext.current.bytes(it) },
+            )
             HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
             ToolRow(R.drawable.ic_lock, R.string.vault_title, onVault)
             ToolRow(R.drawable.ic_content_copy, R.string.duplicates_title, onDuplicates)
@@ -148,7 +157,7 @@ private fun SocialRow(apps: List<InstalledSocialApp>, onOpen: (SocialApp) -> Uni
         items(apps, key = { it.app.id }) { installed ->
             Column(
                 Modifier
-                    .width(88.dp)
+                    .width(88.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f))
                     .clip(RoundedCornerShape(12.dp))
                     .clickable { onOpen(installed.app) }
                     .padding(vertical = 8.dp, horizontal = 4.dp),
@@ -188,6 +197,7 @@ private fun VolumeRow(volume: Volume, summary: Map<FileCategory, Measure>?, onCl
                 MaterialTheme.colorScheme.primary,
             )
             Spacer(Modifier.width(16.dp))
+            val free = stringResource(R.string.storage_free, context.bytes(volume.freeBytes))
             Column(Modifier.weight(1f)) {
                 Text(volume.label, style = MaterialTheme.typography.bodyLarge)
                 Text(
@@ -195,8 +205,9 @@ private fun VolumeRow(volume: Volume, summary: Map<FileCategory, Measure>?, onCl
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (isTextLarge()) Text(free, style = MaterialTheme.typography.bodyMedium)
             }
-            Text(stringResource(R.string.storage_free, context.bytes(volume.freeBytes)), style = MaterialTheme.typography.bodyMedium)
+            if (!isTextLarge()) Text(free, style = MaterialTheme.typography.bodyMedium)
             Glyph(R.drawable.ic_chevron_right, Modifier.padding(start = 4.dp).size(20.dp), MaterialTheme.colorScheme.outline)
         }
         Spacer(Modifier.height(10.dp))
@@ -232,9 +243,9 @@ private fun StorageBar(volume: Volume, summary: Map<FileCategory, Measure>?) {
 }
 
 @Composable
-private fun CategoryRow(category: FileCategory, total: Measure?, onClick: () -> Unit) = HomeRow(
+private fun CategoryRow(category: FileCategory, total: String?, onClick: (() -> Unit)? = null) = HomeRow(
     title = stringResource(category.label),
-    detail = if (total == null) stringResource(R.string.counting) else countAndSize(total),
+    detail = total ?: stringResource(R.string.counting),
     onClick = onClick,
 ) {
     Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
@@ -248,16 +259,32 @@ private fun ToolRow(icon: Int, title: Int, onClick: () -> Unit) = HomeRow(string
 }
 
 @Composable
-private fun HomeRow(title: String, detail: String, onClick: () -> Unit, leading: @Composable () -> Unit) {
+private fun HomeRow(title: String, detail: String, onClick: (() -> Unit)?, leading: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 16.dp),
+        Modifier
+            .fillMaxWidth()
+            .then(if (onClick == null) Modifier.semantics(mergeDescendants = true) {} else Modifier.clickable(onClick = onClick))
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading()
         Spacer(Modifier.width(16.dp))
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Glyph(R.drawable.ic_chevron_right, Modifier.padding(start = 4.dp).size(20.dp), MaterialTheme.colorScheme.outline)
+        val info = @Composable {
+            Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        val below = isTextLarge() && detail.isNotEmpty()
+        Column(Modifier.weight(1f).padding(vertical = if (below) 8.dp else 0.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (below) info()
+        }
+        if (!below) info()
+        // Keeps the space, so that the numbers line up.
+        Glyph(
+            R.drawable.ic_chevron_right,
+            Modifier.padding(start = 4.dp).size(20.dp),
+            if (onClick == null) Color.Transparent else MaterialTheme.colorScheme.outline,
+        )
     }
 }
 

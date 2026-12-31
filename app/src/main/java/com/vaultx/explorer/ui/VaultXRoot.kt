@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -25,13 +24,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,14 +58,15 @@ import com.vaultx.explorer.core.SOCIAL_APPS
 import com.vaultx.explorer.data.AppContainer
 import com.vaultx.explorer.data.label
 import com.vaultx.explorer.data.progressText
+import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import java.io.File
 
 @Serializable data object HomeRoute
 @Serializable data class BrowseRoute(val path: String)
-@Serializable data class SearchRoute(val path: String?)
+/** At most one is set: where to search. Everywhere if none is. */
+@Serializable data class SearchRoute(val path: String? = null, val category: String? = null, val social: String? = null)
 @Serializable data class CategoryRoute(val category: String)
 @Serializable data class SocialRoute(val app: String)
 @Serializable data object TrashRoute
@@ -166,8 +166,7 @@ private fun Explorer(container: AppContainer) {
     Column(Modifier.fillMaxSize()) {
         val busy = rememberSlow(running)
         Box(Modifier.weight(1f).then(if (busy != null) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)) {
-            Screens(nav, container, actions)
-            SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+            CompositionLocalProvider(LocalSnackbars provides snackbars) { Screens(nav, container, actions) }
         }
         if (busy != null) JobBar(busy, container.runner::cancel)
     }
@@ -226,6 +225,16 @@ private fun NavHostController.openFolder(folder: File) {
     if (!popBackStack(route, inclusive = false)) navigate(route)
 }
 
+private fun socialApp(id: String) = SOCIAL_APPS.first { it.id == id }
+
+private val SearchRoute.scope: SearchScope
+    get() = when {
+        path != null -> SearchScope.Folder(File(path))
+        category != null -> SearchScope.Category(FileCategory.valueOf(category))
+        social != null -> SearchScope.Social(socialApp(social))
+        else -> SearchScope.Everywhere
+    }
+
 @Composable
 private fun Screens(nav: NavHostController, container: AppContainer, actions: FileActions) {
     val back: () -> Unit = { nav.popBackStack() }
@@ -240,21 +249,22 @@ private fun Screens(nav: NavHostController, container: AppContainer, actions: Fi
                 onVault = { nav.navigate(VaultRoute) },
                 onDuplicates = { nav.navigate(DuplicatesRoute) },
                 onTrash = { nav.navigate(TrashRoute) },
-                onSearch = { nav.navigate(SearchRoute(null)) },
+                onSearch = { nav.navigate(SearchRoute()) },
             )
         }
         composable<BrowseRoute> {
             BrowseScreen(container, actions, File(it.toRoute<BrowseRoute>().path), nav::openFolder, { folder -> nav.navigate(SearchRoute(folder.path)) }, back)
         }
         composable<SearchRoute> {
-            SearchScreen(container, actions, it.toRoute<SearchRoute>().path?.let(::File), pickDestination, back)
+            SearchScreen(container, actions, it.toRoute<SearchRoute>().scope, pickDestination, back)
         }
         composable<CategoryRoute> {
-            CategoryScreen(container, actions, FileCategory.valueOf(it.toRoute<CategoryRoute>().category), pickDestination, back)
+            val name = it.toRoute<CategoryRoute>().category
+            CategoryScreen(container, actions, FileCategory.valueOf(name), { nav.navigate(SearchRoute(category = name)) }, pickDestination, back)
         }
         composable<SocialRoute> { entry ->
             val id = entry.toRoute<SocialRoute>().app
-            SocialScreen(container, actions, SOCIAL_APPS.first { it.id == id }, pickDestination, back)
+            SocialScreen(container, actions, socialApp(id), { nav.navigate(SearchRoute(social = id)) }, pickDestination, back)
         }
         composable<TrashRoute> { TrashScreen(container, actions, back) }
         composable<VaultRoute> { VaultScreen(container, actions, back) }

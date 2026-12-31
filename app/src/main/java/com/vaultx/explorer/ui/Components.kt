@@ -6,8 +6,10 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -29,13 +32,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -47,12 +56,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -64,6 +75,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.vaultx.explorer.R
 import com.vaultx.explorer.core.FileCategory
@@ -71,20 +83,26 @@ import com.vaultx.explorer.core.FileItem
 import kotlinx.coroutines.delay
 
 /** The selected items of one screen, by key, so that they survive a reload. */
-class Selection(private val keys: Set<String>, private val set: (Set<String>) -> Unit) {
-    val active: Boolean get() = keys.isNotEmpty()
+class Selection(private val keys: Set<String>, private val started: Boolean, private val set: (Set<String>, Boolean) -> Unit) {
+    /** Also true after [start], before anything is picked. */
+    val active: Boolean get() = started || keys.isNotEmpty()
+    fun start() = set(emptySet(), true)
     operator fun contains(key: String) = key in keys
-    fun toggle(key: String) = set(if (key in keys) keys - key else keys + key)
-    fun replace(all: Collection<String>) = set(all.toSet())
-    fun clear() = set(emptySet())
+    fun toggle(key: String) = set(if (key in keys) keys - key else keys + key, false)
+    fun replace(all: Collection<String>) = set(all.toSet(), false)
+    fun clear() = set(emptySet(), false)
 }
 
 /** Only keys that are still on screen count, so files that were moved away do not stay selected. */
 @Composable
 fun rememberSelection(available: Collection<String>): Selection {
     var keys by rememberSaveable { mutableStateOf(listOf<String>()) }
+    var started by rememberSaveable { mutableStateOf(false) }
     val present = remember(keys, available) { if (keys.isEmpty()) emptySet() else available.toSet().intersect(keys.toSet()) }
-    return Selection(present) { keys = it.toList() }
+    return Selection(present, started) { chosen, start ->
+        keys = chosen.toList()
+        started = start
+    }
 }
 
 @Composable
@@ -107,13 +125,23 @@ fun ScreenBar(title: @Composable () -> Unit, onBack: (() -> Unit)?, actions: @Co
     )
 }
 
+/** From here on, two texts side by side leave too little room for either. */
 @Composable
-fun BarTitle(text: String) = Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+fun isTextLarge() = LocalDensity.current.fontScale >= 1.3f
+
+/** Large text shrinks before it is cut off, because the buttons next to it leave little room. */
+@Composable
+fun BarTitle(text: String) = Text(
+    text,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+    autoSize = if (isTextLarge()) TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = LocalTextStyle.current.fontSize) else null,
+)
 
 @Composable
 fun SelectionBar(count: Int, onClear: () -> Unit, selectLabel: Int = R.string.select_all, onSelectAll: () -> Unit) {
     TopAppBar(
-        title = { Text(pluralStringResource(R.plurals.selected, count, count)) },
+        title = { BarTitle(if (count == 0) stringResource(R.string.select_items) else pluralStringResource(R.plurals.selected, count, count)) },
         navigationIcon = { GlyphButton(R.drawable.ic_close, R.string.end_selection, onClick = onClear) },
         actions = { GlyphButton(R.drawable.ic_select_all, selectLabel, onClick = onSelectAll) },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -127,6 +155,15 @@ fun BottomPanel(content: @Composable () -> Unit) {
     }
 }
 
+/** [count] actions side by side. They share the width, and scroll sideways if large text needs more than that. */
+@Composable
+fun PanelActions(count: Int, actions: @Composable (Modifier) -> Unit) = BottomPanel {
+    BoxWithConstraints(Modifier.padding(horizontal = 8.dp)) {
+        val each = Modifier.widthIn(min = maxWidth / count)
+        Row(Modifier.horizontalScroll(rememberScrollState())) { actions(each) }
+    }
+}
+
 @Composable
 fun PanelAction(@DrawableRes icon: Int, label: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
@@ -134,14 +171,35 @@ fun PanelAction(@DrawableRes icon: Int, label: Int, modifier: Modifier = Modifie
             .clip(RoundedCornerShape(8.dp))
             .combinedClickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 64.dp)
-            .padding(vertical = 10.dp, horizontal = 4.dp),
+            .padding(vertical = 10.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Glyph(icon)
-        Text(stringResource(label), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(label), style = MaterialTheme.typography.labelMedium, maxLines = 1)
     }
 }
+
+/** The three dots at the end of a top bar. [items] gets a way to add an entry. */
+@Composable
+fun MoreMenu(items: @Composable (@Composable (label: Int, onClick: () -> Unit) -> Unit) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    GlyphButton(R.drawable.ic_more_vert, R.string.more) { open = true }
+    DropdownMenu(open, { open = false }) {
+        items { label, onClick ->
+            DropdownMenuItem({ Text(stringResource(label)) }, onClick = {
+                open = false
+                onClick()
+            })
+        }
+    }
+}
+
+/** Where messages show. Every screen passes this to its Scaffold, which keeps them clear of its bottom bar. */
+val LocalSnackbars = staticCompositionLocalOf { SnackbarHostState() }
+
+@Composable
+fun Snackbars() = SnackbarHost(LocalSnackbars.current)
 
 @Composable
 fun EmptyState(@DrawableRes icon: Int, title: String, modifier: Modifier = Modifier, body: String? = null, action: @Composable () -> Unit = {}) {
@@ -185,7 +243,7 @@ fun FileThumb(item: FileItem, modifier: Modifier = Modifier) {
         when {
             item.isDirectory -> Glyph(R.drawable.ic_folder, Modifier.size(24.dp), MaterialTheme.colorScheme.primary)
             else -> {
-                Glyph(item.category.icon, Modifier.size(24.dp), item.category.color)
+                Glyph(item.category.icon, Modifier.size(24.dp), item.category.iconColor)
                 if (item.category == FileCategory.PHOTO || item.category == FileCategory.VIDEO) {
                     AsyncImage(item.file, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 }

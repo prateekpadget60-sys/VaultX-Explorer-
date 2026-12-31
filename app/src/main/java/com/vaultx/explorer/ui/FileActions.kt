@@ -394,34 +394,32 @@ private fun Detail(label: Int, value: String) = Column {
 fun SelectionActions(items: List<FileItem>, actions: FileActions, inFolder: Boolean, onPickedUp: () -> Unit, onDone: () -> Unit) {
     val files = items.map { it.file }
     var menu by remember { mutableStateOf(false) }
-    BottomPanel {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-            val each = Modifier.weight(1f)
-            PanelAction(R.drawable.ic_content_copy, R.string.copy, each) {
-                if (actions.pickUp(files, move = false)) { onDone(); onPickedUp() }
-            }
-            PanelAction(R.drawable.ic_drive_file_move, R.string.move, each) {
-                if (actions.pickUp(files, move = true)) { onDone(); onPickedUp() }
-            }
-            PanelAction(R.drawable.ic_delete, R.string.delete, each) { actions.delete(files) }
-            if (items.none { it.isDirectory }) PanelAction(R.drawable.ic_share, R.string.share, each) { actions.share(files) }
-            val single = items.singleOrNull()
-            Box(each) {
-                PanelAction(R.drawable.ic_more_vert, R.string.more_short, Modifier.fillMaxWidth()) { menu = true }
-                DropdownMenu(menu, { menu = false }) {
-                    val entry = @Composable { label: Int, action: () -> Unit ->
-                        DropdownMenuItem({ Text(stringResource(label)) }, onClick = {
-                            menu = false
-                            action()
-                        })
-                    }
-                    entry(R.string.compress_menu) { onDone(); actions.compress(files) }
-                    if (items.none { it.isDirectory }) entry(R.string.vault_add) { actions.addToVault(files) }
-                    if (single != null) {
-                        entry(R.string.rename) { actions.rename(single.file) }
-                        entry(R.string.details) { actions.details(single) }
-                        if (!inFolder) entry(R.string.open_folder) { onDone(); actions.showFolderOf(single.file) }
-                    }
+    val canShare = items.none { it.isDirectory }
+    PanelActions(if (canShare) 5 else 4) { each ->
+        PanelAction(R.drawable.ic_content_copy, R.string.copy, each) {
+            if (actions.pickUp(files, move = false)) { onDone(); onPickedUp() }
+        }
+        PanelAction(R.drawable.ic_drive_file_move, R.string.move, each) {
+            if (actions.pickUp(files, move = true)) { onDone(); onPickedUp() }
+        }
+        PanelAction(R.drawable.ic_delete, R.string.delete, each) { actions.delete(files) }
+        if (canShare) PanelAction(R.drawable.ic_share, R.string.share, each) { actions.share(files) }
+        val single = items.singleOrNull()
+        Box {
+            PanelAction(R.drawable.ic_more_vert, R.string.more_short, each) { menu = true }
+            DropdownMenu(menu, { menu = false }) {
+                val entry = @Composable { label: Int, action: () -> Unit ->
+                    DropdownMenuItem({ Text(stringResource(label)) }, onClick = {
+                        menu = false
+                        action()
+                    })
+                }
+                entry(R.string.compress_menu) { onDone(); actions.compress(files) }
+                if (canShare) entry(R.string.vault_add) { actions.addToVault(files) }
+                if (single != null) {
+                    entry(R.string.rename) { actions.rename(single.file) }
+                    entry(R.string.details) { actions.details(single) }
+                    if (!inFolder) entry(R.string.open_folder) { onDone(); actions.showFolderOf(single.file) }
                 }
             }
         }
