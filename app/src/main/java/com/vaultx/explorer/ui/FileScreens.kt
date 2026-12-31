@@ -108,7 +108,7 @@ fun BrowseScreen(
     onSearch: (File) -> Unit,
     onBack: () -> Unit,
 ) {
-    val load by viewModel { LoadViewModel(container) { listFolder(folder, it.sort, it.showHidden) } }.state.collectAsStateWithLifecycle()
+    val load by viewModel { LoadViewModel(container) { listFolder(folder, it.sort, it.showHidden) } }.state.collectWhenStill()
     val settings by container.settings.browse.collectAsStateWithLifecycle()
     val clipboard by container.clipboard.collectAsStateWithLifecycle()
     val root = remember(folder) { container.volumes.rootOf(folder) ?: folder }
@@ -326,7 +326,7 @@ fun SearchScreen(container: AppContainer, actions: FileActions, scope: SearchSco
 fun CategoryScreen(container: AppContainer, actions: FileActions, category: FileCategory, onSearch: () -> Unit, onPickedUp: () -> Unit, onBack: () -> Unit) {
     val load by viewModel {
         LoadViewModel(container) { container.filesOf(category, it.mediaSort) }
-    }.state.collectAsStateWithLifecycle()
+    }.state.collectWhenStill()
     FileScreen(
         items = (load as? Load.Ready)?.value ?: NoFiles,
         actions = actions,
@@ -372,7 +372,7 @@ private val FileCategory.isVisual get() = this == FileCategory.PHOTO || this == 
 
 @Composable
 fun SocialScreen(container: AppContainer, actions: FileActions, app: SocialApp, onSearch: () -> Unit, onPickedUp: () -> Unit, onBack: () -> Unit) {
-    val load by viewModel { LoadViewModel(container) { container.filesOf(app, it.mediaSort) } }.state.collectAsStateWithLifecycle()
+    val load by viewModel { LoadViewModel(container) { container.filesOf(app, it.mediaSort) } }.state.collectWhenStill()
     var filterName by rememberSaveable { mutableStateOf<String?>(null) }
     val filter = filterName?.let(FileCategory::valueOf)
     val all = (load as? Load.Ready)?.value

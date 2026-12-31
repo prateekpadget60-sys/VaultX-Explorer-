@@ -40,7 +40,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vaultx.explorer.R
@@ -85,7 +84,7 @@ class DuplicatesViewModel(container: AppContainer) : ViewModel() {
 
 @Composable
 fun DuplicatesScreen(container: AppContainer, actions: FileActions, onBack: () -> Unit) {
-    val state by viewModel { DuplicatesViewModel(container) }.state.collectAsStateWithLifecycle()
+    val state by viewModel { DuplicatesViewModel(container) }.state.collectWhenStill()
     val groups = (state as? DuplicateState.Ready)?.groups.orEmpty()
     val selection = rememberSelection(remember(groups) { groups.flatMap { g -> g.files.map { it.file.path } } })
     val chosen = remember(groups, selection) { groups.flatMap { it.files }.filter { it.file.path in selection } }

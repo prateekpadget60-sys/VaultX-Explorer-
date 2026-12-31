@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,8 +25,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,7 +48,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.vaultx.explorer.R
 import com.vaultx.explorer.core.FileCategory
@@ -68,18 +72,20 @@ private val ChartParts = HOME_CATEGORIES + FileCategory.OTHER
 /** Slivers under half a percent would be all gap and no colour. */
 private const val SMALLEST_SHARE = 0.005f
 
-/** Fills up from nothing the first time it is shown, and moves to new values after that. */
+/**
+ * Fills up from nothing the first time it is shown, and moves to new values after that.
+ * Read the value only while drawing. Reading it any earlier rebuilds the chart's whole card for every frame.
+ */
 @Composable
-private fun chartValue(target: Float): Float {
+private fun chartValue(target: Float): State<Float> {
     var shown by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
-    val value by animateFloatAsState(if (shown) target else 0f, tween(Motion.CHART, easing = Motion.Arrive), label = "chart")
-    return value
+    return animateFloatAsState(if (shown) target else 0f, tween(Motion.CHART, easing = Motion.Arrive), label = "chart")
 }
 
 /** Each part's share of the whole volume, in a fixed order. What is not counted yet is part of OTHER. */
 @Composable
-private fun volumeShares(volume: Volume, summary: Map<FileCategory, Measure>?): List<Pair<FileCategory, Float>> {
+private fun volumeShares(volume: Volume, summary: Map<FileCategory, Measure>?): List<Pair<FileCategory, State<Float>>> {
     val segments = storageSegments(summary.orEmpty(), volume.usedBytes).toMap()
     val whole = maxOf(volume.totalBytes, segments.values.sum()).toFloat()
     return ChartParts.map { it to chartValue((segments[it] ?: 0L) / whole) }
@@ -116,7 +122,7 @@ fun StorageDial(volume: Volume, summary: Map<FileCategory, Measure>?, modifier: 
     val hero = LocalHero.current
     val shares = volumeShares(volume, summary)
     val colors = shares.map { it.first.dialColor }
-    val percent = NumberFormat.getPercentInstance()
+    val percent = remember { NumberFormat.getPercentInstance() }
     val description = stringResource(R.string.storage_dial, percent.format(volume.usedBytes.toDouble() / volume.totalBytes))
     val scale = LocalDensity.current.fontScale.coerceIn(1f, 1.35f)
     Box(modifier.size(136.dp * scale).clearAndSetSemantics { contentDescription = description }, contentAlignment = Alignment.Center) {
@@ -128,7 +134,8 @@ fun StorageDial(volume: Volume, summary: Map<FileCategory, Measure>?, modifier: 
             val radius = size.minDimension / 2 - inset - thickness / 2
             val gap = Math.toDegrees(2.0 * asin(1.dp.toPx() / radius)).toFloat()
             var start = 0f
-            shares.forEachIndexed { i, (_, share) ->
+            shares.forEachIndexed { i, (_, value) ->
+                val share = value.value
                 val sweep = share * 360f
                 if (share >= SMALLEST_SHARE) ring(colors[i], start + gap / 2, (sweep - gap).coerceAtLeast(0.5f), thickness, inset)
                 start += sweep
@@ -138,11 +145,7 @@ fun StorageDial(volume: Volume, summary: Map<FileCategory, Measure>?, modifier: 
             // Sized with the dial instead of the text setting, so that it always fits inside.
             val size = with(LocalDensity.current) { (28.dp * scale).toSp() }
             val small = with(LocalDensity.current) { (12.dp * scale).toSp() }
-            Text(
-                percent.format(shares.sumOf { it.second.toDouble() }),
-                style = MaterialTheme.typography.headlineMedium.copy(fontSize = size, lineHeight = size),
-                color = hero.content,
-            )
+            DialNumber({ percent.format(shares.sumOf { it.second.value.toDouble() }) }, size, hero.content, Modifier.size(84.dp * scale, 30.dp * scale))
             Text(
                 stringResource(R.string.storage_dial_used),
                 style = MaterialTheme.typography.labelMedium.copy(fontSize = small, lineHeight = small * 1.3f),
@@ -150,6 +153,20 @@ fun StorageDial(volume: Volume, summary: Map<FileCategory, Measure>?, modifier: 
             )
         }
     }
+}
+
+/** On its own and in a [modifier] of fixed size, so that counting up touches this text and nothing around it. */
+@Composable
+private fun DialNumber(text: () -> String, size: TextUnit, color: Color, modifier: Modifier) {
+    val shown by remember { derivedStateOf(text) }
+    Text(
+        shown,
+        modifier,
+        color,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        style = MaterialTheme.typography.headlineMedium.copy(fontSize = size, lineHeight = size),
+    )
 }
 
 /** The same as the dial in one line, for memory cards and USB drives. */
@@ -161,14 +178,22 @@ fun StorageBar(volume: Volume, summary: Map<FileCategory, Measure>?) {
 }
 
 @Composable
-private fun PartsBar(shares: List<Pair<FileCategory, Float>>, modifier: Modifier = Modifier) {
-    Row(
-        modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        for ((category, share) in shares) if (share >= SMALLEST_SHARE) Box(Modifier.weight(share).fillMaxHeight().background(category.color))
-        val free = 1f - shares.sumOf { it.second.toDouble() }.toFloat()
-        if (free > 0.001f) Spacer(Modifier.weight(free))
+private fun PartsBar(shares: List<Pair<FileCategory, State<Float>>>, modifier: Modifier = Modifier) {
+    val colors = shares.map { it.first.color }
+    Canvas(modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+        val gap = 2.dp.toPx()
+        var start = 0f
+        shares.forEachIndexed { i, (_, value) ->
+            val width = value.value * size.width
+            if (value.value >= SMALLEST_SHARE) {
+                val left = if (layoutDirection == LayoutDirection.Rtl) size.width - start - width else start
+                // Half the gap on either side, but none at the ends of the bar.
+                val from = if (left <= 0.5f) 0f else left + gap / 2
+                val to = if (left + width >= size.width - 0.5f) size.width else left + width - gap / 2
+                drawRect(colors[i], Offset(from, 0f), Size((to - from).coerceAtLeast(1f), size.height))
+            }
+            start += width
+        }
     }
 }
 
@@ -219,8 +244,8 @@ fun DialBadge(@DrawableRes icon: Int, modifier: Modifier = Modifier, progress: D
     val colors = MaterialTheme.colorScheme
     val turn = when (progress) {
         DialProgress.Unknown -> rememberInfiniteTransition(label = "dial")
-            .animateFloat(0f, 360f, infiniteRepeatable(tween(8_000, easing = LinearEasing), RepeatMode.Restart), label = "turn").value
-        else -> 0f
+            .animateFloat(0f, 360f, infiniteRepeatable(tween(8_000, easing = LinearEasing), RepeatMode.Restart), label = "turn")
+        else -> null
     }
     val done by animateFloatAsState((progress as? DialProgress.Part)?.done ?: 0f, tween(Motion.STANDARD), label = "progress")
     val meaning = when (progress) {
@@ -230,7 +255,7 @@ fun DialBadge(@DrawableRes icon: Int, modifier: Modifier = Modifier, progress: D
     }
     Box(modifier.size(112.dp).then(meaning), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            rotate(turn) { ticks(colors.outlineVariant, colors.primary) }
+            rotate(turn?.value ?: 0f) { ticks(colors.outlineVariant, colors.primary) }
             if (done > 0f) ring(colors.primary, 0f, 360f * done, 4.dp.toPx(), 9.dp.toPx(), StrokeCap.Round)
         }
         Box(Modifier.size(76.dp).clip(CircleShape).background(colors.primaryContainer), contentAlignment = Alignment.Center) {
