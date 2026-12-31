@@ -110,7 +110,7 @@ private fun DrawScope.ring(color: Color, start: Float, sweep: Float, thickness: 
     )
 }
 
-/** How full a volume is, and with what. The category tiles on Home are the legend. */
+/** How full a volume is, and with what. The legend is next to it on its card. */
 @Composable
 fun StorageDial(volume: Volume, summary: Map<FileCategory, Measure>?, modifier: Modifier = Modifier) {
     val hero = LocalHero.current

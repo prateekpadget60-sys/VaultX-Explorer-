@@ -11,6 +11,12 @@ import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
@@ -197,7 +203,14 @@ private fun UnlockedVault(container: AppContainer, actions: FileActions, onBack:
     }
     val photos = remember(items) { items.filter { it.isViewable } }
     val start = photos.indexOf(viewing)
-    if (start >= 0) PhotoViewer(photos, start) { viewing = null }
+    // What the viewer keeps showing while it closes.
+    val shown = remember { arrayOfNulls<Pair<List<FileItem>, Int>>(1) }
+    if (start >= 0) shown[0] = photos to start
+    AnimatedVisibility(
+        start >= 0,
+        enter = fadeIn(tween(Motion.STANDARD)) + scaleIn(tween(Motion.STANDARD, easing = Motion.Arrive), 0.92f),
+        exit = fadeOut(tween(Motion.QUICK)) + scaleOut(tween(Motion.QUICK, easing = Motion.Leave), 0.92f),
+    ) { shown[0]?.let { (list, first) -> PhotoViewer(list, first) { viewing = null } } }
 }
 
 /** Shows photos inside VaultX, so that no gallery app gets to see them. */
@@ -222,7 +235,7 @@ private fun PhotoViewer(photos: List<FileItem>, start: Int, onClose: () -> Unit)
         val limitY = size.height * (scale - 1) / 2
         offset = Offset(moved.x.coerceIn(-limitX, limitX), moved.y.coerceIn(-limitY, limitY))
     }
-    Box(Modifier.fillMaxSize().appear().background(Color.Black).onSizeChanged { size = it }) {
+    Box(Modifier.fillMaxSize().background(Color.Black).onSizeChanged { size = it }) {
         HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = scale == 1f) { page ->
             val current = page == pager.currentPage
             AsyncImage(

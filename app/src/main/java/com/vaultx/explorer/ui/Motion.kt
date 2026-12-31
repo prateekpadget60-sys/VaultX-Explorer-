@@ -2,23 +2,31 @@ package com.vaultx.explorer.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.unveilIn
+import androidx.compose.animation.veilOut
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,10 +39,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEvent
 
 /**
  * Durations and curves. Everything here is a Compose animation, so the phone's own "Remove animations"
@@ -43,28 +53,67 @@ import androidx.compose.ui.unit.dp
 object Motion {
     /** Swapping one bar for another. */
     const val QUICK = 150
-    /** Screens, panels and content that arrives. */
+    /** Panels and content that arrives. */
     const val STANDARD = 300
+    /** One screen sliding over another. */
+    const val SCREEN = 380
     /** Charts filling up. */
     const val CHART = 900
     /** Between one card and the next when a screen builds up. */
     const val STAGGER = 45
     val Arrive = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+    /** For what stays in view from start to end. */
+    val Glide = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val Leave = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 }
 
-/** Deeper screens come in from the end and push the last one a little aside. Going back is the same in reverse. */
+/**
+ * Screens lie on top of each other. A deeper one slides in over the last, which moves a little aside and dims.
+ * Going back slides it off again. Both screens stay solid all the way, so there is never an empty moment between them.
+ */
+@OptIn(ExperimentalAnimationApi::class)
 class ScreenMotion(rightToLeft: Boolean) {
     private val side = if (rightToLeft) -1 else 1
-    private fun arrive(from: Int): EnterTransition =
-        slideInHorizontally(tween(Motion.STANDARD, easing = Motion.Arrive)) { from * it / 8 } + fadeIn(tween(Motion.STANDARD - 90, 60))
-    private fun leave(to: Int): ExitTransition =
-        slideOutHorizontally(tween(Motion.STANDARD, easing = Motion.Arrive)) { to * it / 8 } + fadeOut(tween(90))
 
-    val enter = arrive(side)
-    val exit = leave(-side)
-    val popEnter = arrive(-side)
-    val popExit = leave(side)
+    val enter: EnterTransition = slideInHorizontally(spec()) { side * it }
+    val exit: ExitTransition = slideOutHorizontally(spec()) { -side * it / COVERED } + veilOut(spec(), Shade)
+    val popEnter: EnterTransition = slideInHorizontally(spec()) { -side * it / COVERED } + unveilIn(spec(), Shade)
+    val popExit: ExitTransition = slideOutHorizontally(spec()) { side * it }
+
+    /** While the user swipes back, the finger sets the pace, so these run evenly. The screen shrinks and leaves with the finger. */
+    val swipeEnter: EnterTransition = unveilIn(even(), Shade)
+    fun swipeExit(edge: Int): ExitTransition {
+        val away = when (edge) {
+            NavigationEvent.EDGE_LEFT -> 1
+            NavigationEvent.EDGE_RIGHT -> -1
+            else -> side
+        }
+        return slideOutHorizontally(even()) { away * it } + scaleOut(even(), targetScale = 0.8f)
+    }
+
+    private fun <T> spec() = tween<T>(Motion.SCREEN, easing = Motion.Glide)
+    private fun <T> even() = tween<T>(Motion.SCREEN, easing = LinearEasing)
+
+    private companion object {
+        /** The screen below moves by one part in this many of its width. */
+        const val COVERED = 5
+        val Shade = Color.Black.copy(alpha = 0.35f)
+    }
+}
+
+/** Rounds the corners of a screen while it moves. Taps on a screen that is leaving do nothing, so Back can't act twice. */
+@Composable
+fun AnimatedVisibilityScope.MovingScreen(content: @Composable () -> Unit) {
+    val moving = transition.isRunning || transition.currentState != transition.targetState
+    Box(
+        Modifier
+            .fillMaxSize()
+            .ignoreTouches(transition.targetState == EnterExitState.PostExit)
+            .graphicsLayer {
+                clip = moving
+                shape = RoundedCornerShape(if (moving) 28.dp else 0.dp)
+            },
+    ) { content() }
 }
 
 /** Fades in and rises a little, once. Coming back to the screen does not play it again. */

@@ -42,7 +42,7 @@ Corners: 12 dp thumbnails, 16 dp buttons in panels, 20 dp cards, 28 dp storage c
 
 | Component | File | Use it for |
 |---|---|---|
-| `StorageDial` | `Charts.kt` | How full the phone is. The Home tiles are its legend. |
+| `StorageDial` | `Charts.kt` | How full the phone is. Its legend, with sizes, is on the same card. |
 | `StorageBar`, `TypeBreakdown` | `Charts.kt` | Memory cards; what an app's files take up |
 | `DaysRing` | `Charts.kt` | Time left in the trash. Always next to the number of days in words. |
 | `DialBadge`, `EmptyState` | `Charts.kt`, `Components.kt` | Empty, locked and scanning screens |
@@ -57,13 +57,15 @@ With text at 130% or more (`isTextLarge()`), side-by-side layouts stack and the 
 | Token | Length | Use |
 |---|---|---|
 | `Motion.QUICK` | 150 ms | Bars trading places, anything leaving |
-| `Motion.STANDARD` | 300 ms | Screens, panels, content arriving |
+| `Motion.STANDARD` | 300 ms | Panels, content arriving |
+| `Motion.SCREEN` | 380 ms | One screen sliding over another |
 | `Motion.CHART` | 900 ms | A chart filling up, the first time only |
 | `MaterialTheme.motionScheme` | springs | Whatever answers a finger: press, select |
 
-- Going deeper comes in from the end, going back reverses it.
+- A deeper screen slides in over the last one, which moves aside a little and dims. The Back button slides it off again. Neither screen fades, so nothing blank shows in between.
+- Swiping back moves with the finger: the screen shrinks and leaves away from the edge that was swiped, over the screen below.
 - The icon someone taps on Home travels to the top bar of the next screen (`Modifier.travels`).
 - `Modifier.appear` plays once per screen, not when coming back.
-- What slides away ignores taps, so a double tap can't act twice.
-- The vault never animates shut. Its files must be gone at once.
+- What slides away ignores taps, screens included, so a double tap can't act twice.
+- Locking the vault is not animated. Its files must be gone at once.
 - All of it is Compose animation, so the phone's "Remove animations" setting turns it off.

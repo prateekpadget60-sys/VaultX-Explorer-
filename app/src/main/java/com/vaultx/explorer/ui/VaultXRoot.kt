@@ -272,6 +272,8 @@ private fun Screens(nav: NavHostController, container: AppContainer, actions: Fi
                 exitTransition = { motion.exit },
                 popEnterTransition = { motion.popEnter },
                 popExitTransition = { motion.popExit },
+                predictivePopEnterTransition = { motion.swipeEnter },
+                predictivePopExitTransition = { edge -> motion.swipeExit(edge) },
             ) { screens(nav, container, actions, back, pickDestination) }
         }
     }
@@ -311,4 +313,4 @@ private fun NavGraphBuilder.screens(nav: NavHostController, container: AppContai
 
 /** A screen whose icons can travel to and from others. */
 private inline fun <reified T : Any> NavGraphBuilder.screen(crossinline content: @Composable (NavBackStackEntry) -> Unit) =
-    composable<T> { entry -> CompositionLocalProvider(LocalScreen provides this) { content(entry) } }
+    composable<T> { entry -> CompositionLocalProvider(LocalScreen provides this) { MovingScreen { content(entry) } } }

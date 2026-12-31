@@ -7,7 +7,9 @@ import android.os.Environment
 import android.os.Looper
 import android.os.UserHandle
 import android.os.storage.StorageManager
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -15,6 +17,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -112,6 +115,20 @@ class ListScreensTest {
         tap("WhatsApp"); waitUntil { count("saved by WhatsApp") > 0 }
         assertEquals(2, count("15 B"))
         assertTrue(top("saved by WhatsApp") < top("letter.pdf"))
+    }
+
+    @Test fun `tapping Back twice in a hurry goes back once`() {
+        file("Trips/Goa/ticket.pdf")
+        tap("Phone storage"); tap("Trips"); tap("Goa"); waitUntil { count("ticket.pdf") > 0 }
+        val back = compose.onNodeWithContentDescription("Back").getBoundsInRoot()
+        val press = { compose.onRoot().performTouchInput { click(Offset(((back.left + back.right) / 2).toPx(), ((back.top + back.bottom) / 2).toPx())) } }
+        compose.mainClock.autoAdvance = false
+        press()
+        repeat(4) { compose.mainClock.advanceTimeByFrame() }
+        press()
+        compose.mainClock.autoAdvance = true
+        waitUntil { count("ticket.pdf") == 0 }
+        compose.onNodeWithText("Goa").assertIsDisplayed()
     }
 
     @Test fun `a message does not cover the move buttons`() {

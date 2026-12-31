@@ -220,16 +220,36 @@ private fun PhoneCard(volume: Volume, summary: Map<FileCategory, Measure>?, modi
                 }
             }
             Spacer(Modifier.height(16.dp))
-            // The part of the dial without a tile. Android does not let file apps look inside it, so there is nothing to open.
-            val rest = summary?.let { storageSegments(it, volume.usedBytes).toMap()[FileCategory.OTHER] ?: 0L }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Dot(FileCategory.OTHER.dialColor)
-                Spacer(Modifier.width(10.dp))
-                Text(stringResource(FileCategory.OTHER.label), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = hero.muted)
-                Spacer(Modifier.width(10.dp))
-                Text(rest?.let { context.bytes(it) } ?: stringResource(R.string.counting), style = MaterialTheme.typography.bodySmall)
+            DialLegend(volume, summary)
+        }
+    }
+}
+
+/** Every colour on the dial, its name and its size. Sizes appear once the files are counted. */
+@Composable
+private fun DialLegend(volume: Volume, summary: Map<FileCategory, Measure>?) {
+    val context = LocalContext.current
+    val sizes = summary?.let { storageSegments(it, volume.usedBytes).toMap() }
+    val size = { category: FileCategory -> sizes?.let { context.bytes(it[category] ?: 0L) } }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (pair in HOME_CATEGORIES.chunked(if (isTextLarge()) 1 else 2)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                for (category in pair) LegendEntry(category, size(category).orEmpty(), Modifier.weight(1f))
             }
         }
+        // Android does not let file apps look inside this part, so it has no tile below.
+        LegendEntry(FileCategory.OTHER, size(FileCategory.OTHER) ?: stringResource(R.string.counting), Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun LegendEntry(category: FileCategory, size: String, modifier: Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Dot(category.dialColor)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(category.label), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = LocalHero.current.muted)
+        Spacer(Modifier.width(8.dp))
+        Text(size, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -263,24 +283,22 @@ private fun VolumeCard(volume: Volume, summary: Map<FileCategory, Measure>?, mod
 /** Two by two, or one below the other when large text needs the width. */
 @Composable
 private fun CategoryTiles(summaries: Map<File?, Map<FileCategory, Measure>>?, onOpen: (FileCategory) -> Unit, modifier: Modifier) {
-    val totals = summaries?.values?.flatMap { it.entries }?.groupBy({ it.key }, { it.value })
     Column(modifier.padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp)) {
         for (pair in HOME_CATEGORIES.chunked(if (isTextLarge()) 1 else 2)) {
             Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
                 for (category in pair) {
-                    val total = totals?.let { t ->
-                        t[category].orEmpty().fold(Measure(0, 0)) { a, b -> Measure(a.fileCount + b.fileCount, a.bytes + b.bytes) }
-                    }
+                    val count = summaries?.values?.sumOf { it[category]?.fileCount ?: 0 }
                     TouchCard({ onOpen(category) }, Modifier.weight(1f).fillMaxHeight()) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             CategoryIcon(category, 44.dp, Modifier.travels(category.name))
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(stringResource(category.label), style = MaterialTheme.typography.titleSmall)
-                                val quiet = MaterialTheme.typography.bodySmall
-                                val color = MaterialTheme.colorScheme.onSurfaceVariant
-                                Text(total?.let { LocalContext.current.bytes(it.bytes) } ?: stringResource(R.string.counting), style = quiet, color = color)
-                                if (total != null) Text(fileCount(total.fileCount), style = quiet, color = color)
+                                Text(
+                                    count?.let { fileCount(it) } ?: stringResource(R.string.counting),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
                     }
