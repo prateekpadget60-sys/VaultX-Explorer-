@@ -74,6 +74,7 @@ fun HomeScreen(
     onVolume: (Volume) -> Unit,
     onVault: () -> Unit,
     onDuplicates: () -> Unit,
+    onShare: () -> Unit,
     onTrash: () -> Unit,
     onSearch: () -> Unit,
 ) {
@@ -115,13 +116,15 @@ fun HomeScreen(
             others.forEach { volume -> VolumeCard(volume, summaries?.get(volume.root), Modifier.appear(1)) { onVolume(volume) } }
             CategoryTiles(summaries, onCategory, Modifier.appear(2))
             Column(Modifier.padding(horizontal = 12.dp).appear(3), RowGap) {
-                ToolRow(R.drawable.ic_lock, R.string.vault_title, stringResource(R.string.vault_home), Place(0, 3), onVault)
-                ToolRow(R.drawable.ic_content_copy, R.string.duplicates_title, stringResource(R.string.duplicates_home), Place(1, 3), onDuplicates)
+                val sharing by container.share.state.collectWhenStill()
+                ToolRow(R.drawable.ic_devices, R.string.share_title, shareSummary(sharing), Place(0, 4), onShare)
+                ToolRow(R.drawable.ic_lock, R.string.vault_title, stringResource(R.string.vault_home), Place(1, 4), onVault)
+                ToolRow(R.drawable.ic_content_copy, R.string.duplicates_title, stringResource(R.string.duplicates_home), Place(2, 4), onDuplicates)
                 ToolRow(
                     R.drawable.ic_delete,
                     R.string.trash_title,
                     if (state.trash.fileCount == 0) stringResource(R.string.trash_home_empty) else countAndSize(state.trash),
-                    Place(2, 3),
+                    Place(3, 4),
                     onTrash,
                 )
             }

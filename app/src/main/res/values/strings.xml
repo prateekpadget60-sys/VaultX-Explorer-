@@ -4,7 +4,7 @@
 
     <string name="access_title">Let VaultX see your files</string>
     <string name="access_body">VaultX needs access to all files to show your folders, move files and keep deleted files in its trash bin.</string>
-    <string name="access_privacy">It works on this phone only. VaultX has no internet access, so your files stay here.</string>
+    <string name="access_privacy">VaultX has no account and no ads, and never uploads your files by itself. They stay on this phone unless you choose to share them.</string>
     <string name="access_steps">On the next screen, turn on “Allow access to manage all files”, then come back.</string>
     <string name="access_button">Open file access setting</string>
 
@@ -261,4 +261,41 @@
     <string name="duplicates_delete">Delete %1$s</string>
     <string name="duplicates_keep_one">One copy of each file has to stay.</string>
     <string name="duplicates_changed">These files have changed since the scan, so nothing was deleted.</string>
+
+    <string name="share_title">View on PC or TV</string>
+    <string name="share_home_off">Open this phone’s files in a browser over Wi-Fi</string>
+    <string name="share_home_on">On, nobody connected yet</string>
+    <plurals name="share_guests">
+        <item quantity="one">%1$d device connected</item>
+        <item quantity="other">%1$d devices connected</item>
+    </plurals>
+    <string name="share_intro_title">Your files on a bigger screen</string>
+    <string name="share_intro_body">Browse, watch and download them in the browser of a PC or TV on the same Wi-Fi. There is nothing to install there.</string>
+    <string name="share_start">Start sharing</string>
+    <string name="share_stop">Stop sharing</string>
+    <string name="share_no_wifi_title">Connect to Wi-Fi first</string>
+    <string name="share_no_wifi_body">The phone and the PC or TV need to be on the same Wi-Fi. This phone’s hotspot works too.</string>
+    <string name="share_open_wifi">Open Wi-Fi settings</string>
+    <string name="share_try_again">Try again</string>
+    <string name="share_ended_wifi">Sharing stopped because this phone left the Wi-Fi.</string>
+    <string name="share_ended_unused">Sharing stopped because nobody used it for 30 minutes.</string>
+    <string name="share_failed">Sharing couldn’t start. Turn Wi-Fi off and on, then try again.</string>
+    <string name="share_limits_title">What the other device can do</string>
+    <string name="share_allowed">Yes:</string>
+    <string name="share_not_allowed">No:</string>
+    <string name="share_limits_can">See and download your files, after entering a code from this phone</string>
+    <string name="share_limits_not">Change or delete anything</string>
+    <string name="share_limits_never">See your private vault, trash bin or hidden files</string>
+    <string name="share_step_address">Type this address in the browser of the PC or TV</string>
+    <string name="share_step_code">Then enter this code</string>
+    <string name="share_code_spoken">Code %1$s</string>
+    <string name="share_waiting">Waiting for the Wi-Fi to come back…</string>
+    <string name="share_connected">Connected devices</string>
+    <string name="share_nobody">Nobody connected yet</string>
+    <string name="share_disconnect">Disconnect %1$s</string>
+    <string name="share_help_title">Page doesn’t open?</string>
+    <string name="share_help_body">Check that both devices are on the same Wi-Fi. Guest and hotel Wi-Fi often keeps devices apart. Type the address in full, with http:// in front. A Google TV or Android TV needs a browser app first.</string>
+    <string name="share_trust">Use this on a Wi-Fi you trust, such as at home. The connection itself is not encrypted.</string>
+    <string name="share_notification">Sharing files over Wi-Fi</string>
+    <string name="channel_share">Sharing over Wi-Fi</string>
 </resources>
