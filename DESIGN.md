@@ -64,7 +64,7 @@ With text at 130% or more (`isTextLarge()`), side-by-side layouts stack and the 
 
 - A deeper screen slides in over the last one, which moves aside a little and dims. The Back button slides it off again. Neither screen fades, so nothing blank shows in between.
 - Swiping back moves with the finger: the screen shrinks and leaves away from the edge that was swiped, over the screen below.
-- The icon someone taps on Home travels to the top bar of the next screen (`Modifier.travels`).
+- Home stays built while other screens cover it (`KeptScreenHost`), so going back to it starts at once. Covered, it is not drawn, touchable or read out.
 - `Modifier.appear` plays once per screen, not when coming back.
 - What slides away ignores taps, screens included, so a double tap can't act twice.
 - Locking the vault is not animated. Its files must be gone at once.

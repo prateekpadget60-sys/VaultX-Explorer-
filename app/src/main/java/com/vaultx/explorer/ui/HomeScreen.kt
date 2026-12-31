@@ -154,7 +154,7 @@ private fun SocialRow(apps: List<InstalledSocialApp>, onOpen: (SocialApp) -> Uni
             ) {
                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                        SocialIcon(installed.app, 44.dp, Modifier.travels(installed.app.id))
+                        SocialIcon(installed.app, 44.dp)
                     }
                 }
                 Spacer(Modifier.height(6.dp))
@@ -303,7 +303,7 @@ private fun CategoryTiles(summaries: Map<File?, Map<FileCategory, Measure>>?, on
                     val count = summaries?.values?.sumOf { it[category]?.fileCount ?: 0 }
                     TouchCard({ onOpen(category) }, Modifier.weight(1f).fillMaxHeight()) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            CategoryIcon(category, 44.dp, Modifier.travels(category.name))
+                            CategoryIcon(category, 44.dp)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(stringResource(category.label), style = MaterialTheme.typography.titleSmall)

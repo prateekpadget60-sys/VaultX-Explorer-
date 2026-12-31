@@ -5,8 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
@@ -256,42 +254,43 @@ private val SearchRoute.scope: SearchScope
         else -> SearchScope.Everywhere
     }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun Screens(nav: NavHostController, container: AppContainer, actions: FileActions) {
     val back: () -> Unit = { nav.popBackStack() }
     val pickDestination = { container.volumes.roots().firstOrNull()?.let { nav.openFolder(it) } ?: Unit }
     val direction = LocalLayoutDirection.current
     val motion = remember(direction) { ScreenMotion(rightToLeft = direction == LayoutDirection.Rtl) }
-    SharedTransitionLayout {
-        CompositionLocalProvider(LocalSharedTransition provides this) {
-            NavHost(
-                nav,
-                startDestination = HomeRoute,
-                enterTransition = { motion.enter },
-                exitTransition = { motion.exit },
-                popEnterTransition = { motion.popEnter },
-                popExitTransition = { motion.popExit },
-                predictivePopEnterTransition = { motion.swipeEnter },
-                predictivePopExitTransition = { edge -> motion.swipeExit(edge) },
-            ) { screens(nav, container, actions, back, pickDestination) }
+    val home = remember { KeptScreen() }
+    Box {
+        KeptScreenHost(home, motion) {
+            HomeScreen(
+                container,
+                onSocial = { nav.navigate(SocialRoute(it.id)) },
+                onCategory = { nav.navigate(CategoryRoute(it.name)) },
+                onVolume = { nav.openFolder(it.root) },
+                onVault = { nav.navigate(VaultRoute) },
+                onDuplicates = { nav.navigate(DuplicatesRoute) },
+                onTrash = { nav.navigate(TrashRoute) },
+                onSearch = { nav.navigate(SearchRoute()) },
+            )
+        }
+        NavHost(
+            nav,
+            startDestination = HomeRoute,
+            enterTransition = { motion.enter },
+            exitTransition = { motion.exit },
+            popEnterTransition = { motion.popEnter },
+            popExitTransition = { motion.popExit },
+            predictivePopEnterTransition = { motion.swipeEnter },
+            predictivePopExitTransition = { edge -> motion.swipeExit(edge) },
+        ) {
+            composable<HomeRoute> { KeptScreenSlot(home, motion) }
+            screens(nav, container, actions, back, pickDestination)
         }
     }
 }
 
 private fun NavGraphBuilder.screens(nav: NavHostController, container: AppContainer, actions: FileActions, back: () -> Unit, pickDestination: () -> Unit) {
-    screen<HomeRoute> {
-        HomeScreen(
-            container,
-            onSocial = { nav.navigate(SocialRoute(it.id)) },
-            onCategory = { nav.navigate(CategoryRoute(it.name)) },
-            onVolume = { nav.openFolder(it.root) },
-            onVault = { nav.navigate(VaultRoute) },
-            onDuplicates = { nav.navigate(DuplicatesRoute) },
-            onTrash = { nav.navigate(TrashRoute) },
-            onSearch = { nav.navigate(SearchRoute()) },
-        )
-    }
     screen<BrowseRoute> {
         BrowseScreen(container, actions, File(it.toRoute<BrowseRoute>().path), nav::openFolder, { folder -> nav.navigate(SearchRoute(folder.path)) }, back)
     }
@@ -311,6 +310,5 @@ private fun NavGraphBuilder.screens(nav: NavHostController, container: AppContai
     screen<DuplicatesRoute> { DuplicatesScreen(container, actions, back) }
 }
 
-/** A screen whose icons can travel to and from others. */
 private inline fun <reified T : Any> NavGraphBuilder.screen(crossinline content: @Composable (NavBackStackEntry) -> Unit) =
     composable<T> { entry -> CompositionLocalProvider(LocalScreen provides this) { MovingScreen { content(entry) } } }

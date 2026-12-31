@@ -332,7 +332,7 @@ fun CategoryScreen(container: AppContainer, actions: FileActions, category: File
         actions = actions,
         inFolder = false,
         onPickedUp = onPickedUp,
-        topBar = { ListBar(container, stringResource(category.label), { CategoryIcon(category, 32.dp, Modifier.travels(category.name)) }, (load as? Load.Ready)?.value, it, onSearch, onBack) },
+        topBar = { ListBar(container, stringResource(category.label), { CategoryIcon(category, 32.dp) }, (load as? Load.Ready)?.value, it, onSearch, onBack) },
     ) { modifier, selection ->
         val items = (load as? Load.Ready)?.value
         when {
@@ -383,7 +383,7 @@ fun SocialScreen(container: AppContainer, actions: FileActions, app: SocialApp, 
         actions = actions,
         inFolder = false,
         onPickedUp = onPickedUp,
-        topBar = { ListBar(container, name, { SocialIcon(app, 32.dp, Modifier.travels(app.id)) }, shown, it, onSearch, onBack) },
+        topBar = { ListBar(container, name, { SocialIcon(app, 32.dp) }, shown, it, onSearch, onBack) },
         belowBar = {
             if (!all.isNullOrEmpty()) {
                 val counts = remember(all) { all.groupingBy { it.category }.eachCount() }

@@ -131,6 +131,14 @@ class ListScreensTest {
         compose.onNodeWithText("Goa").assertIsDisplayed()
     }
 
+    @Test fun `Home is out of reach while another screen covers it`() {
+        tap("WhatsApp"); waitUntil { count("bill.pdf") > 0 }
+        assertEquals(0, count("Trash bin"))
+        tapButton("Back"); waitUntil { count("bill.pdf") == 0 }
+        compose.onNodeWithText("Trash bin").performScrollTo().assertIsDisplayed()
+        tap("WhatsApp"); waitUntil { count("bill.pdf") > 0 }
+    }
+
     @Test fun `a message does not cover the move buttons`() {
         tap("Phone storage"); waitUntil { count("one.txt") > 0 }
         compose.onNodeWithText("one.txt").performTouchInput { longClick() }
