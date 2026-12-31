@@ -2,7 +2,7 @@ package com.vaultx.explorer.core
 
 import java.io.File
 import java.text.Normalizer
-import java.time.LocalDate
+import java.time.Instant
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
@@ -82,7 +82,7 @@ private fun SearchFilter.test(now: Long, zone: ZoneId): (FileItem) -> Boolean {
     val yearAgo = now - TimeUnit.DAYS.toMillis(365)
     val since = when (age) {
         null, FileAge.OLDER -> null
-        FileAge.TODAY -> LocalDate.ofInstant(java.time.Instant.ofEpochMilli(now), zone).atStartOfDay(zone).toInstant().toEpochMilli()
+        FileAge.TODAY -> Instant.ofEpochMilli(now).atZone(zone).toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli()
         FileAge.WEEK -> now - TimeUnit.DAYS.toMillis(7)
         FileAge.MONTH -> now - TimeUnit.DAYS.toMillis(30)
         FileAge.YEAR -> yearAgo
