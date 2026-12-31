@@ -167,13 +167,15 @@ class FileShare(
     private fun files(request: WebRequest): WebResponse {
         val from = request.query("from")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
         val text = request.query("q").orEmpty().trim()
+        // The same rules as in the app: words in any order, whatever the case and accents.
+        val words = NameWords(text)
         val kind = request.query("kind")
         val all: Sequence<FileItem> = if (kind != null) {
             val category = HOME_CATEGORIES.firstOrNull { it.name == kind } ?: return status(404)
-            mediaFiles().asSequence().filter { it.category == category && it.name.contains(text, ignoreCase = true) }
+            mediaFiles().asSequence().filter { it.category == category && words.rank(it.name) != null }
         } else {
             val folder = find(request.query("path").orEmpty())?.takeIf { it.isDirectory } ?: return status(404)
-            if (text.isNotEmpty()) searchFiles(folder, text, showHidden = false).take(SEARCH_LIMIT)
+            if (text.isNotEmpty()) filesUnder(folder, showHidden = false).filter { words.rank(it.name) != null }.take(SEARCH_LIMIT)
             else listFolder(folder, SortOrder(), showHidden = false).asSequence()
         }
         val roots = phone.volumes().map { it.root to it.root.canonicalFile }

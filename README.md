@@ -10,6 +10,7 @@ A file explorer for Android 11 and later. Kotlin, Jetpack Compose. It has no acc
 - **Trash bin**: deleted files wait 30 days in a hidden `.VaultXTrash` folder on their own volume and can be restored
 - **Private vault**: files move into the app's own storage, where other apps can't see them, and open with the phone's fingerprint, PIN, pattern or password. They are not encrypted a second time by VaultX, and uninstalling deletes them.
 - **Zip**: compress files and folders with an optional password (AES-256), and extract zip files
+- **Auto-archive**: off until turned on. Once a day, moves files that have not changed for a chosen time from chosen folders into the visible folder `VaultX Archive`, on the same storage or a memory card. Files keep their path in there, which is how they are restored. What compresses well becomes a zip named `NAME.vaultx.zip`
 - **Duplicate files**: finds files with identical contents and always leaves at least one copy
 - **Network and cloud**: browse shared folders (SMB 2 and 3), FTP and FTPS servers, Google Drive and OneDrive; copy files both ways, open, rename, delete and create folders. Passwords and sign-ins are encrypted with a key in Android's keystore
 - **View on PC or TV**: shows the files in any browser on the same Wi-Fi, see below
@@ -66,9 +67,9 @@ in `vaultx.oneDriveClientId`.
 
 | Folder | Holds |
 |---|---|
-| `core` | File work with no Android code in it: the web server for PC and TV, listing, copying, the trash bin, the vault, zip files, duplicates, search, social folders. All of it is tested. |
+| `core` | File work with no Android code in it: the web server for PC and TV, listing, copying, the trash bin, the vault, zip files, the archive, duplicates, search, social folders. All of it is tested. |
 | `core/remote` | Everything about servers and cloud storage. Each kind is one `RemoteStorage`; to add another, write one and list it in `RemoteCenter.open`. |
-| `data` | What comes from Android: storage volumes, the media index, settings, recent searches, the copy service |
+| `data` | What comes from Android: storage volumes, the media index, settings, recent searches, the copy service, the daily archive run |
 | `ui` | Screens. Colours, type, cards, charts and motion follow [DESIGN.md](DESIGN.md). |
 
 To support another social app, add it to `core/SocialFolders.kt`, to `queries` in `AndroidManifest.xml`,

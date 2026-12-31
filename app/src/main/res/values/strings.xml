@@ -16,6 +16,8 @@
     <string name="clear">Clear</string>
 
     <string name="social_title">Social media</string>
+    <string name="home_connect">Connect</string>
+    <string name="home_tools">Tools</string>
     <string name="social_none">WhatsApp, Instagram, Telegram and similar apps appear here once they are installed.</string>
     <string name="social_whatsapp">WhatsApp</string>
     <string name="social_whatsapp_business">WhatsApp Business</string>
@@ -300,6 +302,7 @@
 
     <string name="remote_title">Network and cloud</string>
     <string name="remote_home">Shared folders, FTP, Google Drive, OneDrive</string>
+    <string name="remote_home_no_cloud">Shared folders on your PC, FTP servers</string>
     <string name="remote_yours">Your places</string>
     <string name="remote_add">Add a place</string>
     <string name="remote_smb">Shared folder</string>
@@ -414,4 +417,53 @@
     <string name="share_trust">Use this on a Wi-Fi you trust, such as at home. The connection itself is not encrypted.</string>
     <string name="share_notification">Sharing files over Wi-Fi</string>
     <string name="channel_share">Sharing over Wi-Fi</string>
+
+    <string name="archive_title">Auto-archive</string>
+    <string name="archive_home">Move old files out of the way</string>
+    <string name="job_archive">Archiving</string>
+    <plurals name="done_archive"><item quantity="one">%1$d file archived</item><item quantity="other">%1$d files archived</item></plurals>
+    <plurals name="failed_archive"><item quantity="one">%1$d file couldn’t be archived.</item><item quantity="other">%1$d files couldn’t be archived.</item></plurals>
+    <string name="archive_none_old">No files are old enough to archive.</string>
+    <string name="archive_open_failed">This file couldn’t be opened from the archive.</string>
+    <string name="archive_pick_title">No folders chosen</string>
+    <string name="archive_pick_body">Choose folders below to see what would be archived. Nothing moves until you say so.</string>
+    <string name="archive_done_title">Nothing to archive</string>
+    <string name="archive_done_body">No files in these folders are older than %1$s, apart from any you restored or that arrived this week.</string>
+    <plurals name="archive_ready"><item quantity="one">in %1$s file older than %2$s</item><item quantity="other">in %1$s files older than %2$s</item></plurals>
+    <string name="archive_now">Archive now</string>
+    <plurals name="archive_last"><item quantity="one">Last run %2$s: %1$d file archived</item><item quantity="other">Last run %2$s: %1$d files archived</item></plurals>
+    <string name="archive_card_missing">The memory card for the archive isn’t in the phone. Files wait where they are until it’s back.</string>
+    <string name="archive_auto">Archive automatically</string>
+    <string name="archive_auto_on">Once a day</string>
+    <string name="archive_auto_off">Off. Files only move when you tap “Archive now”.</string>
+    <string name="archive_turn_on">Turn on</string>
+    <string name="archive_turn_on_title">Archive automatically?</string>
+    <string name="archive_turn_on_body">VaultX archives %1$s now, and then checks these folders once a day. You can restore any file, and nothing is deleted.</string>
+    <string name="archive_turn_on_none">Nothing is old enough yet. VaultX checks these folders once a day. You can restore any file, and nothing is deleted.</string>
+    <string name="archive_pick_first">Choose at least one folder first.</string>
+    <string name="archived_title">Archived files</string>
+    <string name="archived_none">None yet</string>
+    <string name="archive_age">Not changed for</string>
+    <string name="archive_age_note">Files that reached the phone in the last 7 days always stay.</string>
+    <plurals name="archive_months"><item quantity="one">%1$d month</item><item quantity="other">%1$d months</item></plurals>
+    <plurals name="archive_years"><item quantity="one">%1$d year</item><item quantity="other">%1$d years</item></plurals>
+    <string name="archive_folders">Folders</string>
+    <string name="archive_folder_none">Nothing this old</string>
+    <string name="archive_folder_gone">Not there right now</string>
+    <string name="archive_folder_add">Choose another folder</string>
+    <string name="archive_folder_use">Use this folder</string>
+    <string name="archive_folder_up">Up one folder</string>
+    <string name="archive_folder_blocked">This folder can’t be archived as a whole. Open a folder inside it.</string>
+    <string name="archive_folder_empty">No folders in here</string>
+    <string name="archive_chat_note">Chats can’t show a photo or file while it is archived. Restoring it puts it back where the chat looks for it.</string>
+    <string name="archive_place">Where the archive is</string>
+    <string name="archive_place_same">On the same storage as the file</string>
+    <string name="archive_place_same_note">Tidies folders. Frees space only where files compress.</string>
+    <string name="archive_place_card_note">Frees the full size on the phone</string>
+    <string name="archive_compress">Compress to save space</string>
+    <string name="archive_compress_note">Only files that get smaller, such as text and logs. Photos and videos stay as they are.</string>
+    <string name="archived_total">in the archive</string>
+    <string name="archived_note">Any app can also find these in the folder “VaultX Archive”. A restored file stays out of the archive until you change it.</string>
+    <string name="archived_empty_title">Nothing is archived</string>
+    <string name="archived_empty_body">Old files show up here once they are archived, and you can put them back at any time.</string>
 </resources>

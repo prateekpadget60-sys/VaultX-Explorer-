@@ -13,6 +13,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import com.vaultx.explorer.data.AppContainer
 import org.junit.Assert.assertEquals
@@ -74,6 +75,13 @@ class PremiumScreensTest {
         compose.onNodeWithText(text).performClick()
     }
 
+    /** The tools are at the end of Home. Scrolling all the way keeps the row clear of a message at the bottom. */
+    private fun openTool(name: String) {
+        waitFor(name)
+        compose.onNodeWithText("Trash bin").performScrollTo()
+        compose.onNodeWithText(name).performClick()
+    }
+
     private fun select(name: String) {
         waitFor(name)
         compose.onNodeWithText(name).performTouchInput { longClick() }
@@ -81,7 +89,7 @@ class PremiumScreensTest {
     }
 
     @Test fun `extra copies are selected and deleted, and one stays`() {
-        tap("Duplicate files"); tap("Select extras")
+        openTool("Duplicate files"); tap("Select extras")
         waitFor("2 selected")
         compose.onNodeWithText("Delete 2 files", substring = true).assertIsDisplayed().performClick()
         tap("Move to trash"); waitFor("No duplicate files")
@@ -93,7 +101,7 @@ class PremiumScreensTest {
         waitFor("Your gallery"); tap("Move to vault"); waitFor("1 file moved to the vault")
         assertFalse(File(phone, "notes.txt").exists())
         compose.onNodeWithContentDescription("Back").performClick()
-        tap("Private vault"); waitFor("The vault is locked")
+        openTool("Private vault"); waitFor("The vault is locked")
         assertTrue(compose.onAllNodes(hasText("notes.txt")).fetchSemanticsNodes().isEmpty())
     }
 }

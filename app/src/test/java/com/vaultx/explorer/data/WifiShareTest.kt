@@ -42,12 +42,15 @@ class WifiShareTest {
     private fun turnOn(): ShareState.On { share.start(); return await { it is ShareState.On } as ShareState.On }
     private fun answers(url: String) = runCatching { URI(url).run { Socket(host, port).close() } }.isSuccess
 
+    /** The system can take a moment to close the port. Whoever gets in during it is hung up on. */
+    private fun stopsAnswering(url: String): Boolean = (1..100).any { !answers(url) || Thread.sleep(20).let { false } }
+
     @Test fun `sharing is off until it is turned on, and off again after stop`() {
         assertEquals(ShareState.Off(), share.state.value)
         val on = turnOn()
         assertTrue(answers(on.url!!)); assertTrue(on.guests.isEmpty())
         share.stop(); await { it == ShareState.Off() }
-        assertFalse(answers(on.url)); assertEquals(1, started)
+        assertTrue(stopsAnswering(on.url)); assertEquals(1, started)
     }
 
     @Test fun `without Wi-Fi it says so and starts nothing`() {
@@ -59,7 +62,7 @@ class WifiShareTest {
     @Test fun `a short gap in the Wi-Fi keeps address and code`() {
         val on = turnOn()
         address = null; await { it is ShareState.On && it.url == null }
-        assertFalse(answers(on.url!!))
+        assertTrue(stopsAnswering(on.url!!))
         address = InetAddress.getByName("127.0.0.1")
         assertEquals(on, await { it is ShareState.On && it.url != null }); assertTrue(answers(on.url))
     }

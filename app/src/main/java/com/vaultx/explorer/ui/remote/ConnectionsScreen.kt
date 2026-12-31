@@ -37,11 +37,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vaultx.explorer.R
 import com.vaultx.explorer.core.remote.Connection
 import com.vaultx.explorer.core.remote.RemoteKind
 import com.vaultx.explorer.data.AppContainer
+import com.vaultx.explorer.ui.collectWhenStill
 import com.vaultx.explorer.ui.BarTitle
 import com.vaultx.explorer.ui.BusyState
 import com.vaultx.explorer.ui.ConfirmDialog
@@ -77,7 +77,7 @@ fun ConnectionsScreen(
     onForm: (RemoteKind, id: String?) -> Unit,
     onBack: () -> Unit,
 ) {
-    val connections by container.remote.store.connections.collectAsStateWithLifecycle()
+    val connections by container.remote.store.connections.collectWhenStill()
     val signIn = rememberCloudSignIn(container, actions, onOpen)
     val scope = rememberCoroutineScope()
     var removing by remember { mutableStateOf<Connection?>(null) }

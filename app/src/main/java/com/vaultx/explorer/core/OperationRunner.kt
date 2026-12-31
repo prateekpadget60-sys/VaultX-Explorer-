@@ -38,6 +38,7 @@ enum class JobKind(val countsBytes: Boolean) {
     COPY(true), MOVE(true), DELETE(false), RESTORE(false), DELETE_FOREVER(false),
     COMPRESS(true), EXTRACT(true), VAULT_ADD(true), VAULT_TAKE_OUT(true), VAULT_DELETE(false),
     DOWNLOAD(true), UPLOAD(true), REMOTE_DELETE(false),
+    ARCHIVE(true), ARCHIVE_RESTORE(true),
 }
 
 enum class ZipProblem { WRONG_PASSWORD, NO_SPACE, OTHER }
@@ -60,6 +61,7 @@ sealed interface Outcome {
     data class RemoteDeleted(val count: Int, val failed: Int, val problem: RemoteProblem?, val toBin: Boolean) : Outcome
     /** A copy of a file on a server, for another app to show. */
     data class ReadyToOpen(val copy: File) : Outcome
+    data class Archived(val run: ArchiveRun) : Outcome
     data object Cancelled : Outcome
 }
 
@@ -179,6 +181,41 @@ class OperationRunner(
         Outcome.DeletedForever(count, entries.size - count)
     }
 
+    /** [quiet] leaves out the message if there was nothing to do. [onEnd] also runs after a cancel. */
+    fun archive(archive: Archive, plan: ArchivePlan, kept: Set<String>, quiet: Boolean, onEnd: (ArchiveRun) -> Unit): Boolean =
+        start(JobKind.ARCHIVE) { report ->
+            val run = archive.run(plan, kept, report)
+            onFilesChanged(run.originals + run.stored)
+            onEnd(run)
+            Outcome.Archived(run).takeUnless { quiet && run.stored.isEmpty() && run.failed == 0 }
+        }
+
+    fun restoreArchived(archive: Archive, entries: List<ArchivedFile>, onEnd: (List<File>) -> Unit): Boolean =
+        start(JobKind.ARCHIVE_RESTORE) { report ->
+            val total = entries.sumOf { it.size }
+            var before = 0L
+            val back = mutableListOf<File>()
+            try {
+                entries.forEach { entry ->
+                    var within = 0L
+                    report(TransferProgress(before, total, entry.original.name))
+                    try {
+                        back += archive.restore(entry) { bytes ->
+                            within = (within + bytes).coerceAtMost(entry.size)
+                            report(TransferProgress(before + within, total, entry.original.name))
+                        }
+                    } catch (_: IOException) {
+                        // Counted below. The file stays in the archive.
+                    }
+                    before += entry.size
+                }
+            } finally {
+                onEnd(back)
+                onFilesChanged(back + entries.map { it.stored })
+            }
+            Outcome.Restored(back, entries.size - back.size)
+        }
+
     private fun zipJob(extracting: Boolean, work: () -> Outcome): Outcome = try {
         work()
     } catch (e: IOException) {
@@ -199,7 +236,7 @@ class OperationRunner(
 
     fun filesChanged() = _changes.update { it + 1 }
 
-    private fun start(kind: JobKind, work: ((TransferProgress) -> Unit) -> Outcome): Boolean {
+    private fun start(kind: JobKind, work: ((TransferProgress) -> Unit) -> Outcome?): Boolean {
         if (!_running.compareAndSet(null, Running(kind))) return false
         cancelRequested = false
         scope.launch(Dispatchers.IO) {
@@ -213,7 +250,7 @@ class OperationRunner(
             }
             filesChanged()
             _running.value = null
-            _outcomes.trySend(outcome)
+            if (outcome != null) _outcomes.trySend(outcome)
         }
         return true
     }

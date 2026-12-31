@@ -25,6 +25,9 @@ private const val LARGE_ENTRY = 4_000_000_000L
 private val COMPRESSED = setOf(FileCategory.PHOTO, FileCategory.VIDEO, FileCategory.AUDIO, FileCategory.APP, FileCategory.ARCHIVE)
 private val NOT_COMPRESSED = setOf("bmp", "wav", "tar", "svg", "dng")
 
+internal fun alreadyCompressed(name: String) =
+    FileCategory.of(name) in COMPRESSED && name.substringAfterLast('.').lowercase() !in NOT_COMPRESSED
+
 /** Reads the list of contents. Throws an IOException if this is not a zip file VaultX can read. */
 fun readZip(file: File): ZipSummary = damagedMeansIOException {
     ZipFile(file).use { zip ->
@@ -34,7 +37,7 @@ fun readZip(file: File): ZipSummary = damagedMeansIOException {
 }
 
 /** The zip library can trip over a damaged file in ways it does not expect. */
-private fun <T> damagedMeansIOException(work: () -> T): T = try {
+internal fun <T> damagedMeansIOException(work: () -> T): T = try {
     work()
 } catch (e: CancellationException) {
     throw e
@@ -85,7 +88,7 @@ private fun addToZip(zip: ZipOutputStream, source: File, path: String, encrypt: 
         lastModifiedFileTime = source.lastModified()
         if (!folder) {
             if (source.length() >= LARGE_ENTRY) entrySize = source.length()
-            compressionLevel = if (FileCategory.of(source.name) in COMPRESSED && source.extension.lowercase() !in NOT_COMPRESSED) {
+            compressionLevel = if (alreadyCompressed(source.name)) {
                 CompressionLevel.FASTEST
             } else {
                 CompressionLevel.NORMAL

@@ -23,8 +23,8 @@ android {
         applicationId = "com.vaultx.explorer"
         minSdk = 30
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.4.3"
+        versionCode = 8
+        versionName = "0.5.0"
 
         // Set in gradle.properties once the app is registered with Google and Microsoft. See README.md.
         buildConfigField("boolean", "GOOGLE_DRIVE", providers.gradleProperty("vaultx.googleDrive").getOrElse("false"))
@@ -70,6 +70,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    // Tables for signatures that the shared folder library never uses.
+    packaging { resources.excludes += "org/bouncycastle/pqc/**" }
 
     testOptions {
         unitTests {

@@ -46,6 +46,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,6 +81,7 @@ import com.vaultx.explorer.core.SearchOrder
 import com.vaultx.explorer.data.AppContainer
 import java.io.File
 import java.text.NumberFormat
+import kotlinx.coroutines.flow.first
 
 /** Looks like a text field, so nobody has to know what a magnifying glass means. Opens the search screen. */
 @Composable
@@ -105,7 +107,7 @@ fun SearchBox(onClick: () -> Unit, modifier: Modifier = Modifier) {
 fun SearchScreen(container: AppContainer, actions: FileActions, start: SearchScope, onPickedUp: () -> Unit, onBack: () -> Unit) {
     val model = viewModel { SearchViewModel(container, start) }
     val request by model.request.collectAsStateWithLifecycle()
-    val results by model.results.collectAsStateWithLifecycle()
+    val results by model.results.collectWhenStill()
     val scope by model.scope.collectAsStateWithLifecycle()
     val recent by container.recentSearches.list.collectAsStateWithLifecycle()
     val keyboard = LocalSoftwareKeyboardController.current
@@ -239,7 +241,10 @@ private fun SearchField(text: String, hint: String, onText: (String) -> Unit, on
             unfocusedIndicatorColor = Color.Transparent,
         ),
     )
+    val screen = LocalScreen.current
     LaunchedEffect(Unit) {
+        // Opening the keyboard while the screen slides in makes the slide stutter.
+        snapshotFlow { screen?.isMoving == true }.first { !it }
         // Not again when coming back from a result.
         if (!asked) focus.requestFocus()
         asked = true
