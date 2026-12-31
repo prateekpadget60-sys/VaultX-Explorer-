@@ -84,13 +84,13 @@ import com.vaultx.explorer.ui.SortMenu
 import com.vaultx.explorer.ui.SwappingBar
 import com.vaultx.explorer.ui.appear
 import com.vaultx.explorer.ui.bytes
+import com.vaultx.explorer.ui.collectWhenStill
 import com.vaultx.explorer.ui.date
 import com.vaultx.explorer.ui.icon
 import com.vaultx.explorer.ui.iconColor
 import com.vaultx.explorer.ui.isTextLarge
 import com.vaultx.explorer.ui.rememberSelection
 import com.vaultx.explorer.ui.screen
-import com.vaultx.explorer.ui.travels
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -217,7 +217,7 @@ fun RemoteScreen(
     onBack: () -> Unit,
 ) {
     val model = viewModel { RemoteModel(container, id, trail.lastOrNull()?.ref) }
-    val state by model.state.collectAsStateWithLifecycle()
+    val state by model.state.collectWhenStill()
     val connections by container.remote.store.connections.collectAsStateWithLifecycle()
     val settings by container.settings.browse.collectAsStateWithLifecycle()
     val clipboard by container.clipboard.collectAsStateWithLifecycle()
@@ -243,7 +243,7 @@ fun RemoteScreen(
                     ScreenBar(
                         {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                if (trail.isEmpty() && connection != null && !isTextLarge()) KindTile(connection.kind, 32.dp, Modifier.travels(id))
+                                if (trail.isEmpty() && connection != null && !isTextLarge()) KindTile(connection.kind, 32.dp)
                                 BarTitle(trail.lastOrNull()?.name ?: connection?.name.orEmpty())
                             }
                         },
@@ -401,7 +401,7 @@ private fun ConnectionProblem(problem: RemoteProblem, connection: Connection?, m
         else -> R.string.remote_failed_title
     }
     val isSignIn = problem == RemoteProblem.BAD_LOGIN || problem == RemoteProblem.SIGN_IN_AGAIN
-    val needsFix = isSignIn || problem == RemoteProblem.CERTIFICATE || problem == RemoteProblem.NO_ENCRYPTION || problem == RemoteProblem.UNKNOWN_HOST
+    val needsFix = isSignIn || problem == RemoteProblem.CERTIFICATE || problem == RemoteProblem.NO_ENCRYPTION || problem == RemoteProblem.UNKNOWN_HOST || problem == RemoteProblem.UNREACHABLE
     EmptyState(R.drawable.ic_cloud_off, stringResource(title), modifier, stringResource(problem.message)) {
         if (needsFix && connection != null) {
             Button({ onFix(connection) }) { Text(stringResource(if (isSignIn) R.string.remote_sign_in_again else R.string.remote_edit)) }

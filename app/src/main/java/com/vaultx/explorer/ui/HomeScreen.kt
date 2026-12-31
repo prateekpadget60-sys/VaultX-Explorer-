@@ -31,7 +31,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,7 +48,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vaultx.explorer.R
 import com.vaultx.explorer.core.FileCategory
@@ -58,6 +60,9 @@ import com.vaultx.explorer.core.summarize
 import com.vaultx.explorer.data.AppContainer
 import com.vaultx.explorer.data.Volume
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private class HomeState(val social: List<InstalledSocialApp>, val volumes: List<Volume>, val trash: Measure)
 
@@ -78,11 +83,11 @@ fun HomeScreen(
             val trash = container.trash.entries()
             HomeState(container.socialApps(), container.volumes.list(), Measure(trash.size, trash.sumOf { it.size }))
         }
-    }.state.collectAsStateWithLifecycle()
+    }.state.collectWhenStill()
     // Separate, because counting every file takes longer than the rest.
     val media by viewModel(key = "media") {
         LoadViewModel(container) { container.mediaIndex.files().groupBy { container.volumes.rootOf(it.file) }.mapValues { summarize(it.value) } }
-    }.state.collectAsStateWithLifecycle()
+    }.state.collectWhenStill()
 
     Scaffold(
         topBar = {
@@ -151,7 +156,7 @@ private fun SocialRow(apps: List<InstalledSocialApp>, onOpen: (SocialApp) -> Uni
             ) {
                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                        SocialIcon(installed.app, 44.dp, Modifier.travels(installed.app.id))
+                        SocialIcon(installed.app, 44.dp)
                     }
                 }
                 Spacer(Modifier.height(6.dp))
@@ -170,13 +175,21 @@ private fun SocialRow(apps: List<InstalledSocialApp>, onOpen: (SocialApp) -> Uni
 @Composable
 fun SocialIcon(app: SocialApp, size: Dp, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val icon = remember(app) { app.packages.firstNotNullOfOrNull { appIcon(context, it) } }
-    if (icon != null) {
-        Image(icon, contentDescription = null, modifier.size(size))
-    } else {
-        Glyph(R.drawable.ic_android, modifier.size(size), MaterialTheme.colorScheme.outline)
+    var missing by remember(app) { mutableStateOf(false) }
+    val icon by produceState(loadedIcons[app.id], app) {
+        if (value != null) return@produceState
+        value = withContext(Dispatchers.IO) { app.packages.firstNotNullOfOrNull { appIcon(context, it) } }?.also { loadedIcons[app.id] = it }
+        missing = value == null
+    }
+    // Empty for the moment that loading takes the first time.
+    Box(modifier.size(size)) {
+        icon?.let { Image(it, contentDescription = null, Modifier.fillMaxSize()) }
+        if (missing) Glyph(R.drawable.ic_android, Modifier.fillMaxSize(), MaterialTheme.colorScheme.outline)
     }
 }
+
+/** Reading an icon out of another app takes long enough to hold up an animation, so it happens once and in the background. */
+private val loadedIcons = ConcurrentHashMap<String, ImageBitmap>()
 
 /** The app's own icon from the phone, so VaultX ships no other company's logo. */
 private fun appIcon(context: Context, packageName: String): ImageBitmap? =
@@ -292,7 +305,7 @@ private fun CategoryTiles(summaries: Map<File?, Map<FileCategory, Measure>>?, on
                     val count = summaries?.values?.sumOf { it[category]?.fileCount ?: 0 }
                     TouchCard({ onOpen(category) }, Modifier.weight(1f).fillMaxHeight()) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            CategoryIcon(category, 44.dp, Modifier.travels(category.name))
+                            CategoryIcon(category, 44.dp)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(stringResource(category.label), style = MaterialTheme.typography.titleSmall)

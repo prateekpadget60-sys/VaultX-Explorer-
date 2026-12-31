@@ -23,8 +23,9 @@ android {
         applicationId = "com.vaultx.explorer"
         minSdk = 30
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.4.1"
+        versionCode = 7
+        versionName = "0.4.3"
+
         // Set in gradle.properties once the app is registered with Google and Microsoft. See README.md.
         buildConfigField("boolean", "GOOGLE_DRIVE", providers.gradleProperty("vaultx.googleDrive").getOrElse("false"))
         buildConfigField("String", "ONEDRIVE_CLIENT_ID", "\"${providers.gradleProperty("vaultx.oneDriveClientId").getOrElse("")}\"")

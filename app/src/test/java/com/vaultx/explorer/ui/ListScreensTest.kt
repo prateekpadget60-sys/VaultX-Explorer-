@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import com.vaultx.explorer.data.AppContainer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -129,6 +130,16 @@ class ListScreensTest {
         compose.mainClock.autoAdvance = true
         waitUntil { count("ticket.pdf") == 0 }
         compose.onNodeWithText("Goa").assertIsDisplayed()
+    }
+
+    @Test fun `Home is out of reach while another screen covers it`() {
+        tap("WhatsApp"); waitUntil { count("bill.pdf") > 0 }
+        assertEquals(0, count("Trash bin"))
+        tapButton("Back"); waitUntil { count("bill.pdf") == 0 }
+        compose.onNodeWithText("Trash bin").performScrollTo().assertIsDisplayed()
+        // The trash bin is at the end of Home, so WhatsApp is under the top bar now.
+        compose.onRoot().performTouchInput { swipe(center, bottomCenter) }
+        tap("WhatsApp"); waitUntil { count("bill.pdf") > 0 }
     }
 
     @Test fun `a message does not cover the move buttons`() {

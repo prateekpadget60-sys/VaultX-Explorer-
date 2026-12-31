@@ -55,7 +55,6 @@ import com.vaultx.explorer.ui.Snackbars
 import com.vaultx.explorer.ui.appear
 import com.vaultx.explorer.ui.rowColor
 import com.vaultx.explorer.ui.rowShape
-import com.vaultx.explorer.ui.travels
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -107,7 +106,6 @@ fun ConnectionsScreen(
                             place.name,
                             stringResource(R.string.count_and_size, stringResource(place.kind.label), if (place.kind.isCloud) place.user else place.host),
                             Place(index, yours.size),
-                            Modifier.travels(place.id),
                             onClick = { onOpen(place.id) },
                         ) {
                             PlaceMenu(
@@ -163,7 +161,6 @@ private fun PlaceRow(
     title: String,
     detail: String,
     place: Place,
-    iconModifier: Modifier = Modifier,
     enabled: Boolean = true,
     onClick: () -> Unit,
     trailing: @Composable () -> Unit,
@@ -178,7 +175,7 @@ private fun PlaceRow(
             .padding(start = 12.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        KindTile(kind, modifier = iconModifier.alpha(if (enabled) 1f else 0.5f))
+        KindTile(kind, modifier = Modifier.alpha(if (enabled) 1f else 0.5f))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(

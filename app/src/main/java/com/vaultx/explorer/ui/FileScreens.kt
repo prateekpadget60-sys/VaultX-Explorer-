@@ -107,7 +107,7 @@ fun BrowseScreen(
     onSearch: (File) -> Unit,
     onBack: () -> Unit,
 ) {
-    val load by viewModel { LoadViewModel(container) { listFolder(folder, it.sort, it.showHidden) } }.state.collectAsStateWithLifecycle()
+    val load by viewModel { LoadViewModel(container) { listFolder(folder, it.sort, it.showHidden) } }.state.collectWhenStill()
     val settings by container.settings.browse.collectAsStateWithLifecycle()
     val clipboard by container.clipboard.collectAsStateWithLifecycle()
     val picked by container.remote.picked.collectAsStateWithLifecycle()
@@ -326,13 +326,13 @@ fun SearchScreen(container: AppContainer, actions: FileActions, scope: SearchSco
 fun CategoryScreen(container: AppContainer, actions: FileActions, category: FileCategory, onSearch: () -> Unit, onPickedUp: () -> Unit, onBack: () -> Unit) {
     val load by viewModel {
         LoadViewModel(container) { container.filesOf(category, it.mediaSort) }
-    }.state.collectAsStateWithLifecycle()
+    }.state.collectWhenStill()
     FileScreen(
         items = (load as? Load.Ready)?.value ?: NoFiles,
         actions = actions,
         inFolder = false,
         onPickedUp = onPickedUp,
-        topBar = { ListBar(container, stringResource(category.label), { CategoryIcon(category, 32.dp, Modifier.travels(category.name)) }, (load as? Load.Ready)?.value, it, onSearch, onBack) },
+        topBar = { ListBar(container, stringResource(category.label), { CategoryIcon(category, 32.dp) }, (load as? Load.Ready)?.value, it, onSearch, onBack) },
     ) { modifier, selection ->
         val items = (load as? Load.Ready)?.value
         when {
@@ -372,7 +372,7 @@ private val FileCategory.isVisual get() = this == FileCategory.PHOTO || this == 
 
 @Composable
 fun SocialScreen(container: AppContainer, actions: FileActions, app: SocialApp, onSearch: () -> Unit, onPickedUp: () -> Unit, onBack: () -> Unit) {
-    val load by viewModel { LoadViewModel(container) { container.filesOf(app, it.mediaSort) } }.state.collectAsStateWithLifecycle()
+    val load by viewModel { LoadViewModel(container) { container.filesOf(app, it.mediaSort) } }.state.collectWhenStill()
     var filterName by rememberSaveable { mutableStateOf<String?>(null) }
     val filter = filterName?.let(FileCategory::valueOf)
     val all = (load as? Load.Ready)?.value
@@ -383,7 +383,7 @@ fun SocialScreen(container: AppContainer, actions: FileActions, app: SocialApp, 
         actions = actions,
         inFolder = false,
         onPickedUp = onPickedUp,
-        topBar = { ListBar(container, name, { SocialIcon(app, 32.dp, Modifier.travels(app.id)) }, shown, it, onSearch, onBack) },
+        topBar = { ListBar(container, name, { SocialIcon(app, 32.dp) }, shown, it, onSearch, onBack) },
         belowBar = {
             if (!all.isNullOrEmpty()) {
                 val counts = remember(all) { all.groupingBy { it.category }.eachCount() }

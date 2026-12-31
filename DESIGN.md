@@ -48,6 +48,7 @@ Corners: 12 dp thumbnails, 16 dp buttons in panels, 20 dp cards, 28 dp storage c
 | `DialBadge`, `EmptyState` | `Charts.kt`, `Components.kt` | Empty, locked and scanning screens |
 | `SummaryCard` | `Components.kt` | The one number that matters, at the top of a list |
 | `ItemRow` with `Place` | `Components.kt` | Rows. `Place` says where in its group a row is. |
+| `KindTile` | `remote/RemoteLook.kt` | A server, a computer or cloud storage. Clouds share one icon, no brand logos. |
 | `SwappingBar`, `SlidingPanel` | `Components.kt`, `Motion.kt` | Top bars that change; bottom panels that come and go |
 
 With text at 130% or more (`isTextLarge()`), side-by-side layouts stack and the top bar drops its icon.
@@ -58,14 +59,17 @@ With text at 130% or more (`isTextLarge()`), side-by-side layouts stack and the 
 |---|---|---|
 | `Motion.QUICK` | 150 ms | Bars trading places, anything leaving |
 | `Motion.STANDARD` | 300 ms | Panels, content arriving |
-| `Motion.SCREEN` | 380 ms | One screen sliding over another |
+| `Motion.SCREEN` | 320 ms | One screen sliding over another |
 | `Motion.CHART` | 900 ms | A chart filling up, the first time only |
 | `MaterialTheme.motionScheme` | springs | Whatever answers a finger: press, select |
 
 - A deeper screen slides in over the last one, which moves aside a little and dims. The Back button slides it off again. Neither screen fades, so nothing blank shows in between.
 - Swiping back moves with the finger: the screen shrinks and leaves away from the edge that was swiped, over the screen below.
-- The icon someone taps on Home travels to the top bar of the next screen (`Modifier.travels`).
+- Home stays built while other screens cover it (`KeptScreenHost`), so going back to it starts at once. Covered, it is not drawn, touchable or read out.
 - `Modifier.appear` plays once per screen, not when coming back.
 - What slides away ignores taps, screens included, so a double tap can't act twice.
 - Locking the vault is not animated. Its files must be gone at once.
+- Nothing heavy happens during a slide. Screens read what they load with `collectWhenStill()`, which holds back new content until the slide is over.
+- Charts read their animated values only while drawing, so a chart that fills up does not rebuild its card for every frame.
+- `app/src/main/baseline-prof.txt` lets Android compile the app ahead of time.
 - All of it is Compose animation, so the phone's "Remove animations" setting turns it off.

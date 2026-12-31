@@ -1,10 +1,12 @@
 package com.vaultx.explorer.ui
 
 import android.app.Application
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -15,6 +17,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -26,6 +29,28 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class MotionTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun `a screen shows what it loaded only after it has slid in`() {
+        val loaded = MutableStateFlow("Loading")
+        var open by mutableStateOf(false)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            AnimatedVisibility(open, enter = ScreenMotion(rightToLeft = false).enter) {
+                CompositionLocalProvider(LocalScreen provides this) { Text(loaded.collectWhenStill().value) }
+            }
+        }
+        compose.runOnUiThread {
+            open = true
+            Snapshot.sendApplyNotifications()
+        }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        compose.runOnUiThread { loaded.value = "12 files" }
+        compose.mainClock.advanceTimeBy(Motion.SCREEN / 2L)
+        compose.onNodeWithText("Loading").assertExists()
+
+        compose.mainClock.advanceTimeBy(Motion.SCREEN.toLong())
+        compose.onNodeWithText("12 files").assertExists()
+    }
 
     @Test fun `a panel that slides away keeps its content but ignores taps`() {
         var value by mutableStateOf<String?>("Delete 2 files")

@@ -73,9 +73,14 @@ class SmbStorage(private val connection: Connection) : RemoteStorage {
     }
 
     /** Printers and hidden system shares, whose names end in a dollar sign, are left out. */
-    private fun listShares() = ServerService(SMBTransportFactories.SRVSVC.getTransport(session)).shares1
-        .filter { it.type and SHARE_TYPE_MASK == DISK_SHARE && !it.netName.endsWith("$") }
-        .map { RemoteItem(it.netName, it.netName, isDirectory = true) }
+    private fun listShares(): List<RemoteItem> = try {
+        ServerService(SMBTransportFactories.SRVSVC.getTransport(session)).shares1
+            .filter { it.type and SHARE_TYPE_MASK == DISK_SHARE && !it.netName.endsWith("$") }
+            .map { RemoteItem(it.netName, it.netName, isDirectory = true) }
+    } catch (e: NoClassDefFoundError) {
+        // For an answer it can't read, the library throws exceptions of java.rmi, which Android does not have.
+        throw RemoteException(RemoteProblem.OTHER, e)
+    }
 
     override fun read(item: RemoteItem, target: OutputStream, onBytes: (Long) -> Unit) = remote {
         openFile(item.ref, EnumSet.of(AccessMask.GENERIC_READ), SMB2CreateDisposition.FILE_OPEN).use { file ->

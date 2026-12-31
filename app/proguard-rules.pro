@@ -10,3 +10,4 @@
 -dontwarn org.ietf.jgss.**
 -dontwarn javax.security.auth.login.**
 -dontwarn org.slf4j.impl.**
+-dontwarn java.rmi.**
