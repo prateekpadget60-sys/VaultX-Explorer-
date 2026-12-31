@@ -85,9 +85,7 @@ fun HomeScreen(
 
     Scaffold(
         topBar = {
-            ScreenBar({ Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall) }, onBack = null) {
-                GlyphButton(R.drawable.ic_search, R.string.search, onClick = onSearch)
-            }
+            ScreenBar({ Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall) }, onBack = null)
         },
         snackbarHost = { Snackbars() },
     ) { padding ->
@@ -101,6 +99,7 @@ fun HomeScreen(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            SearchBox(onSearch, Modifier.appear(0))
             Column(Modifier.appear(0)) {
                 SectionTitle(stringResource(R.string.social_title))
                 SocialRow(state.social, onSocial)

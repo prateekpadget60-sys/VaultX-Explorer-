@@ -34,6 +34,7 @@ class AppContainer(private val context: Context) {
     val volumes = Volumes(context)
     val mediaIndex = MediaIndex(context.contentResolver)
     val settings = Settings(context)
+    val recentSearches = RecentSearches(context)
     val trash = TrashRepository({ volumes.roots() })
     val operations = FileOperations(moveToTrash = { trash.put(it) })
     val vault = Vault(File(context.filesDir, VAULT_FOLDER))

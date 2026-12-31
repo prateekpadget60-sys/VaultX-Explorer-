@@ -48,6 +48,8 @@ Corners: 12 dp thumbnails, 16 dp buttons in panels, 20 dp cards, 28 dp storage c
 | `DialBadge`, `EmptyState` | `Charts.kt`, `Components.kt` | Empty, locked and scanning screens |
 | `SummaryCard` | `Components.kt` | The one number that matters, at the top of a list |
 | `ItemRow` with `Place` | `Components.kt` | Rows. `Place` says where in its group a row is. |
+| `SearchBox` | `SearchScreen.kt` | The way into search, on Home. Looks like a text field but opens the search screen. |
+| Filter chips with a menu | `SearchScreen.kt` | Type, date and size. A chip in use shows its value in place of its name. |
 | `SwappingBar`, `SlidingPanel` | `Components.kt`, `Motion.kt` | Top bars that change; bottom panels that come and go |
 
 With text at 130% or more (`isTextLarge()`), side-by-side layouts stack and the top bar drops its icon.

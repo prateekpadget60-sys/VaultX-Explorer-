@@ -87,6 +87,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -366,6 +370,8 @@ fun ItemRow(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
     trailing: @Composable () -> Unit = {},
+    subtitleLines: Int = if (isTextLarge()) 2 else 1,
+    marks: List<IntRange> = emptyList(),
     leading: @Composable () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -393,16 +399,26 @@ fun ItemRow(
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(marked(title, marks), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = if (isTextLarge()) 2 else 1,
+                maxLines = subtitleLines,
                 overflow = TextOverflow.Ellipsis,
             )
         }
         trailing()
+    }
+}
+
+/** [text] with the parts that were searched for in the accent colour. */
+@Composable
+private fun marked(text: String, marks: List<IntRange>): AnnotatedString {
+    val style = SpanStyle(MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+    return buildAnnotatedString {
+        append(text)
+        marks.forEach { addStyle(style, it.first, it.last + 1) }
     }
 }
 
