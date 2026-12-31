@@ -30,7 +30,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,7 +46,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEvent
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Durations and curves. Everything here is a Compose animation, so the phone's own "Remove animations"
@@ -56,7 +60,7 @@ object Motion {
     /** Panels and content that arrives. */
     const val STANDARD = 300
     /** One screen sliding over another. */
-    const val SCREEN = 380
+    const val SCREEN = 320
     /** Charts filling up. */
     const val CHART = 900
     /** Between one card and the next when a screen builds up. */
@@ -101,10 +105,30 @@ class ScreenMotion(rightToLeft: Boolean) {
     }
 }
 
+val AnimatedVisibilityScope.isMoving: Boolean
+    get() = transition.isRunning || transition.currentState != transition.targetState
+
+/**
+ * The latest value, except while the screen is sliding: then it keeps the one it started with.
+ * Building a list of files in the middle of the slide would make the slide stop and jump.
+ */
+@Composable
+fun <T> StateFlow<T>.collectWhenStill(): State<T> {
+    val latest = collectAsStateWithLifecycle()
+    val screen = LocalScreen.current
+    return remember(latest, screen) {
+        var shown = value
+        derivedStateOf {
+            if (screen?.isMoving != true) shown = latest.value
+            shown
+        }
+    }
+}
+
 /** Rounds the corners of a screen while it moves. Taps on a screen that is leaving do nothing, so Back can't act twice. */
 @Composable
 fun AnimatedVisibilityScope.MovingScreen(content: @Composable () -> Unit) {
-    val moving = transition.isRunning || transition.currentState != transition.targetState
+    val moving = isMoving
     Box(
         Modifier
             .fillMaxSize()
@@ -172,5 +196,8 @@ val LocalScreen = compositionLocalOf<AnimatedVisibilityScope?> { null }
 fun Modifier.travels(key: String): Modifier {
     val shared = LocalSharedTransition.current ?: return this
     val screen = LocalScreen.current ?: return this
-    return with(shared) { this@travels.sharedElement(rememberSharedContentState(key), screen) }
+    return with(shared) {
+        // Lands together with the screen.
+        this@travels.sharedElement(rememberSharedContentState(key), screen, boundsTransform = { _, _ -> tween(Motion.SCREEN, easing = Motion.Glide) })
+    }
 }

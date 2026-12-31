@@ -1,8 +1,10 @@
 package com.vaultx.explorer.ui
 
 import android.content.Context
+import android.os.LocaleList
 import android.text.format.DateUtils
 import android.text.format.Formatter
+import android.util.LruCache
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
@@ -18,7 +20,13 @@ import com.vaultx.explorer.core.Measure
 import com.vaultx.explorer.core.NameProblem
 import java.text.NumberFormat
 
-fun Context.bytes(size: Long): String = Formatter.formatShortFileSize(this, size)
+/** Android takes long enough to write a size that a screen full of them is slow to come back to. */
+private val knownSizes = LruCache<Pair<LocaleList, Long>, String>(1_000)
+
+fun Context.bytes(size: Long): String {
+    val key = resources.configuration.locales to size
+    return knownSizes[key] ?: Formatter.formatShortFileSize(this, size).also { knownSizes.put(key, it) }
+}
 
 fun Context.date(millis: Long): String =
     DateUtils.formatDateTime(this, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH)

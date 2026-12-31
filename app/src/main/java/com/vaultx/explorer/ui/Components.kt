@@ -267,7 +267,8 @@ fun EmptyState(
 fun BusyState(modifier: Modifier = Modifier) {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        delay(300)
+        // Longer than a screen takes to slide in, because the content waits for that.
+        delay(Motion.SCREEN + 200L)
         visible = true
     }
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { if (visible) CircularProgressIndicator() }

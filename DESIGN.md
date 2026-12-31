@@ -60,7 +60,7 @@ With text at 130% or more (`isTextLarge()`), side-by-side layouts stack and the 
 |---|---|---|
 | `Motion.QUICK` | 150 ms | Bars trading places, anything leaving |
 | `Motion.STANDARD` | 300 ms | Panels, content arriving |
-| `Motion.SCREEN` | 380 ms | One screen sliding over another |
+| `Motion.SCREEN` | 320 ms | One screen sliding over another |
 | `Motion.CHART` | 900 ms | A chart filling up, the first time only |
 | `MaterialTheme.motionScheme` | springs | Whatever answers a finger: press, select |
 
@@ -70,4 +70,7 @@ With text at 130% or more (`isTextLarge()`), side-by-side layouts stack and the 
 - `Modifier.appear` plays once per screen, not when coming back.
 - What slides away ignores taps, screens included, so a double tap can't act twice.
 - Locking the vault is not animated. Its files must be gone at once.
+- Nothing heavy happens during a slide. Screens read what they load with `collectWhenStill()`, which holds back new content until the slide is over.
+- Charts read their animated values only while drawing, so a chart that fills up does not rebuild its card for every frame.
+- `app/src/main/baseline-prof.txt` lets Android compile the app ahead of time.
 - All of it is Compose animation, so the phone's "Remove animations" setting turns it off.

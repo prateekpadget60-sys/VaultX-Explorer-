@@ -1,0 +1,6 @@
+# Compiled ahead of time instead of while the app runs, so that screens open without stutter.
+# Android does this the next time the phone is idle and charging. The libraries bring their own rules.
+HSPLcom/vaultx/explorer/**->**(**)**
+Lcom/vaultx/explorer/**;
+HSPLandroidx/navigation/**->**(**)**
+Landroidx/navigation/**;

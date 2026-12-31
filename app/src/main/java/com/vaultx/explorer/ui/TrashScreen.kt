@@ -18,7 +18,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vaultx.explorer.R
 import com.vaultx.explorer.core.FileItem
@@ -27,7 +26,7 @@ import com.vaultx.explorer.data.AppContainer
 
 @Composable
 fun TrashScreen(container: AppContainer, actions: FileActions, onBack: () -> Unit) {
-    val load by viewModel { LoadViewModel(container) { container.trash.entries() } }.state.collectAsStateWithLifecycle()
+    val load by viewModel { LoadViewModel(container) { container.trash.entries() } }.state.collectWhenStill()
     val entries = (load as? Load.Ready)?.value.orEmpty()
     val selection = rememberSelection(remember(entries) { entries.map { it.id } })
     val chosen = entries.filter { it.id in selection }
