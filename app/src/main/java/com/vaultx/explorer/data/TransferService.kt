@@ -123,6 +123,8 @@ val JobKind.label: Int
         JobKind.EXTRACT -> R.string.job_extract
         JobKind.VAULT_ADD -> R.string.job_vault_add
         JobKind.VAULT_TAKE_OUT -> R.string.job_vault_take_out
+        JobKind.ARCHIVE -> R.string.job_archive
+        JobKind.ARCHIVE_RESTORE -> R.string.job_restore
         JobKind.VAULT_DELETE,
         JobKind.DELETE_FOREVER -> R.string.job_delete_forever
     }

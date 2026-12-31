@@ -38,6 +38,7 @@ class AppContainer(private val context: Context) {
     val operations = FileOperations(moveToTrash = { trash.put(it) })
     val vault = Vault(File(context.filesDir, VAULT_FOLDER))
     val runner = OperationRunner(scope, operations, trash, vault, { volumes.roots() }, ::reindex)
+    val archive = AutoArchive(context, runner) { volumes.roots() }
     val clipboard = MutableStateFlow<Clipboard?>(null)
 
     init {
