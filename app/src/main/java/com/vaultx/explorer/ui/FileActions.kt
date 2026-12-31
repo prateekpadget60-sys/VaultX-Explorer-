@@ -47,14 +47,17 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.vaultx.explorer.R
 import com.vaultx.explorer.core.ConflictChoice
+import com.vaultx.explorer.core.DuplicateGroup
 import com.vaultx.explorer.core.FileCategory
 import com.vaultx.explorer.core.FileItem
 import com.vaultx.explorer.core.Measure
 import com.vaultx.explorer.core.NameResult
 import com.vaultx.explorer.core.TrashEntry
+import com.vaultx.explorer.core.VaultEntry
 import com.vaultx.explorer.core.findConflicts
 import com.vaultx.explorer.core.isProtected
 import com.vaultx.explorer.core.measure
+import com.vaultx.explorer.core.safeToDelete
 import com.vaultx.explorer.data.AppContainer
 import com.vaultx.explorer.data.Clipboard
 import kotlinx.coroutines.CoroutineScope
@@ -69,6 +72,10 @@ private const val SHARE_LIMIT = 200
 private sealed interface FileDialog {
     data class Delete(val files: List<File>) : FileDialog
     data class DeleteForever(val entries: List<TrashEntry>) : FileDialog
+    data class Compress(val files: List<File>) : FileDialog
+    data class Extract(val zip: File) : FileDialog
+    data class AddToVault(val files: List<File>) : FileDialog
+    data class DeleteFromVault(val entries: List<VaultEntry>) : FileDialog
     data class Rename(val file: File) : FileDialog
     data class NewFolder(val parent: File) : FileDialog
     data class Details(val item: FileItem) : FileDialog
@@ -94,9 +101,18 @@ class FileActions(
         if (item.isDirectory) return openFolder(item.file)
         // Android ignores install requests from apps that do not declare that permission.
         if (item.category == FileCategory.APP) return say(R.string.open_apk).let {}
-        val intent = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri(item.file), mimeType(item.file))
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        if (item.file.extension.equals("zip", ignoreCase = true)) {
+            dialog = FileDialog.Extract(item.file)
+            return
+        }
+        openElsewhere(item.file, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+    }
+
+    /** Another app gets to read this one file. It cannot see the rest of the vault. */
+    fun openFromVault(item: FileItem) = openElsewhere(item.file, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+    private fun openElsewhere(file: File, access: Int) {
+        val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri(file), mimeType(file)).addFlags(access)
         try {
             context.startActivity(intent)
         } catch (_: ActivityNotFoundException) {
@@ -132,6 +148,27 @@ class FileActions(
     fun details(item: FileItem) { dialog = FileDialog.Details(item) }
     fun newFolder(parent: File) { dialog = FileDialog.NewFolder(parent) }
     fun deleteForever(entries: List<TrashEntry>) { dialog = FileDialog.DeleteForever(entries) }
+    fun compress(files: List<File>) { dialog = FileDialog.Compress(files) }
+    fun deleteFromVault(entries: List<VaultEntry>) { dialog = FileDialog.DeleteFromVault(entries) }
+    fun takeOutOfVault(entries: List<VaultEntry>) = orBusy(container.runner.takeOutOfVault(entries))
+
+    fun addToVault(files: List<File>) {
+        if (hasScreenLock(context)) dialog = FileDialog.AddToVault(files) else say(R.string.vault_needs_lock)
+    }
+
+    /** Checks again first, so that a copy is left even if files have changed since the scan. */
+    fun deleteDuplicates(groups: List<DuplicateGroup>, chosen: Set<String>) {
+        scope.launch {
+            val files = withContext(Dispatchers.IO) { safeToDelete(groups, chosen) }
+            if (files.isEmpty()) {
+                container.runner.filesChanged()
+                say(R.string.duplicates_changed)
+            } else {
+                delete(files)
+            }
+        }
+    }
+
     fun restore(entries: List<TrashEntry>) = orBusy(container.runner.restore(entries))
     fun showFolderOf(file: File) { file.parentFile?.let(openFolder) }
 
@@ -194,6 +231,24 @@ class FileActions(
                 confirm = R.string.trash_delete_forever,
                 onClose = close,
             ) { orBusy(container.runner.deleteForever(d.entries)) }
+            is FileDialog.Compress -> CompressDialog(d.files, close) { name, password ->
+                orBusy(container.runner.compress(d.files, d.files.first().parentFile!!, name, password))
+            }
+            is FileDialog.Extract -> ExtractDialog(d.zip, close, { openElsewhere(d.zip, Intent.FLAG_GRANT_READ_URI_PERMISSION) }) { password ->
+                orBusy(container.runner.extract(d.zip, d.zip.parentFile!!, password))
+            }
+            is FileDialog.AddToVault -> ConfirmDialog(
+                title = pluralStringResource(R.plurals.vault_add_title, d.files.size, d.files.size),
+                body = stringResource(R.string.vault_add_body),
+                confirm = R.string.vault_add,
+                onClose = close,
+            ) { orBusy(container.runner.addToVault(d.files)) }
+            is FileDialog.DeleteFromVault -> ConfirmDialog(
+                title = pluralStringResource(R.plurals.forever_title, d.entries.size, d.entries.size),
+                body = stringResource(R.string.trash_forever_body, LocalContext.current.bytes(d.entries.sumOf { it.size })),
+                confirm = R.string.trash_delete_forever,
+                onClose = close,
+            ) { orBusy(container.runner.deleteFromVault(d.entries)) }
             is FileDialog.Rename -> NameDialog(
                 R.string.rename, R.string.new_name, R.string.rename, d.file.name, selectStem = !d.file.isDirectory, onClose = close,
             ) { name -> container.operations.rename(d.file, name).also { reindex(d.file, it) } }
@@ -351,16 +406,18 @@ fun SelectionActions(items: List<FileItem>, actions: FileActions, inFolder: Bool
             PanelAction(R.drawable.ic_delete, R.string.delete, each) { actions.delete(files) }
             if (items.none { it.isDirectory }) PanelAction(R.drawable.ic_share, R.string.share, each) { actions.share(files) }
             val single = items.singleOrNull()
-            if (single != null) {
-                Box(each) {
-                    PanelAction(R.drawable.ic_more_vert, R.string.more_short, Modifier.fillMaxWidth()) { menu = true }
-                    DropdownMenu(menu, { menu = false }) {
-                        val entry = @Composable { label: Int, action: () -> Unit ->
-                            DropdownMenuItem({ Text(stringResource(label)) }, onClick = {
-                                menu = false
-                                action()
-                            })
-                        }
+            Box(each) {
+                PanelAction(R.drawable.ic_more_vert, R.string.more_short, Modifier.fillMaxWidth()) { menu = true }
+                DropdownMenu(menu, { menu = false }) {
+                    val entry = @Composable { label: Int, action: () -> Unit ->
+                        DropdownMenuItem({ Text(stringResource(label)) }, onClick = {
+                            menu = false
+                            action()
+                        })
+                    }
+                    entry(R.string.compress_menu) { onDone(); actions.compress(files) }
+                    if (items.none { it.isDirectory }) entry(R.string.vault_add) { actions.addToVault(files) }
+                    if (single != null) {
                         entry(R.string.rename) { actions.rename(single.file) }
                         entry(R.string.details) { actions.details(single) }
                         if (!inFolder) entry(R.string.open_folder) { onDone(); actions.showFolderOf(single.file) }

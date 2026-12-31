@@ -33,7 +33,12 @@ class TrashRepository(
     fun purgeExpired(): Int = bins().sumOf { it.purgeExpired() }
 }
 
-enum class JobKind { COPY, MOVE, DELETE, RESTORE, DELETE_FOREVER }
+enum class JobKind(val countsBytes: Boolean) {
+    COPY(true), MOVE(true), DELETE(false), RESTORE(false), DELETE_FOREVER(false),
+    COMPRESS(true), EXTRACT(true), VAULT_ADD(true), VAULT_TAKE_OUT(true), VAULT_DELETE(false),
+}
+
+enum class ZipProblem { WRONG_PASSWORD, NO_SPACE, OTHER }
 
 data class Running(val kind: JobKind, val progress: TransferProgress? = null)
 
@@ -42,6 +47,11 @@ sealed interface Outcome {
     data class Trashed(val entries: List<TrashEntry>, val failed: Int) : Outcome
     data class Restored(val files: List<File>, val failed: Int) : Outcome
     data class DeletedForever(val count: Int, val failed: Int) : Outcome
+    data class Compressed(val zip: File) : Outcome
+    data class Extracted(val result: File) : Outcome
+    data class ZipFailed(val extracting: Boolean, val problem: ZipProblem) : Outcome
+    data class AddedToVault(val count: Int, val failed: Int, val noSpace: Boolean) : Outcome
+    data class TakenOutOfVault(val files: List<File>, val failed: Int, val noSpace: Boolean) : Outcome
     data object Cancelled : Outcome
 }
 
@@ -53,6 +63,8 @@ class OperationRunner(
     private val scope: CoroutineScope,
     private val operations: FileOperations,
     private val trash: TrashRepository,
+    private val vault: Vault,
+    private val volumeRoots: () -> List<File>,
     private val onFilesChanged: (List<File>) -> Unit,
 ) {
     private val _running = MutableStateFlow<Running?>(null)
@@ -92,6 +104,84 @@ class OperationRunner(
         Outcome.DeletedForever(count, entries.size - count)
     }
 
+    fun compress(files: List<File>, folder: File, name: String, password: CharArray?): Boolean = start(JobKind.COMPRESS) { report ->
+        zipJob(extracting = false) {
+            val bytes = ByteCounter(report, measure(files).bytes)
+            val zip = createZip(files, folder, name, password, bytes::add)
+            onFilesChanged(listOf(zip))
+            Outcome.Compressed(zip)
+        }
+    }
+
+    fun extract(zip: File, folder: File, password: CharArray?): Boolean = start(JobKind.EXTRACT) { report ->
+        zipJob(extracting = true) {
+            val bytes = ByteCounter(report, readZip(zip).bytes)
+            val result = extractZip(zip, folder, password, onBytes = bytes::add)
+            onFilesChanged(listOf(result))
+            Outcome.Extracted(result)
+        }
+    }
+
+    /** Files only. The vault has no folders. */
+    fun addToVault(files: List<File>): Boolean = start(JobKind.VAULT_ADD) { report ->
+        val bytes = ByteCounter(report, files.sumOf { it.length() })
+        val gone = mutableListOf<File>()
+        var noSpace = false
+        try {
+            vault.clearUnfinished()
+            files.forEach { file ->
+                bytes.add(0, file.name)
+                try {
+                    vault.add(file) { bytes.add(it, file.name) }
+                    gone += file
+                } catch (_: IOException) {
+                    noSpace = noSpace || file.exists() && vault.usableSpace < file.length()
+                }
+            }
+        } finally {
+            // Also after a cancel, or the gallery would go on showing files that are gone.
+            onFilesChanged(gone)
+        }
+        Outcome.AddedToVault(gone.size, files.size - gone.size, noSpace)
+    }
+
+    fun takeOutOfVault(entries: List<VaultEntry>): Boolean = start(JobKind.VAULT_TAKE_OUT) { report ->
+        val bytes = ByteCounter(report, entries.sumOf { it.size })
+        val back = mutableListOf<File>()
+        var noSpace = false
+        val roots = volumeRoots()
+        val fallback = File(roots.firstOrNull() ?: throw CancellationException(), RESTORED_FOLDER)
+        try {
+            entries.forEach { entry ->
+                bytes.add(0, entry.name)
+                try {
+                    back += vault.takeOut(entry, roots, fallback) { bytes.add(it, entry.name) }
+                } catch (_: IOException) {
+                    noSpace = noSpace || roots.first().usableSpace < entry.size
+                }
+            }
+        } finally {
+            onFilesChanged(back)
+        }
+        Outcome.TakenOutOfVault(back, entries.size - back.size, noSpace)
+    }
+
+    fun deleteFromVault(entries: List<VaultEntry>): Boolean = start(JobKind.VAULT_DELETE) { report ->
+        val count = entries.attemptEach(report, VaultEntry::name, vault::delete).count { it }
+        Outcome.DeletedForever(count, entries.size - count)
+    }
+
+    private fun zipJob(extracting: Boolean, work: () -> Outcome): Outcome = try {
+        work()
+    } catch (e: IOException) {
+        val problem = when (e) {
+            is WrongPasswordException -> ZipProblem.WRONG_PASSWORD
+            is NoSpaceException -> ZipProblem.NO_SPACE
+            else -> ZipProblem.OTHER
+        }
+        Outcome.ZipFailed(extracting, problem)
+    }
+
     fun cancel() {
         cancelRequested = true
     }
@@ -115,6 +205,14 @@ class OperationRunner(
             _outcomes.trySend(outcome)
         }
         return true
+    }
+
+    private class ByteCounter(private val report: (TransferProgress) -> Unit, private val total: Long) {
+        private var done = 0L
+        fun add(bytes: Long, name: String) {
+            done += bytes
+            report(TransferProgress(done, total, name))
+        }
     }
 
     /** Progress counts files here, because these jobs are renames that take the same time whatever the size. */

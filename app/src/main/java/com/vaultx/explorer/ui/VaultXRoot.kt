@@ -70,6 +70,8 @@ import java.io.File
 @Serializable data class CategoryRoute(val category: String)
 @Serializable data class SocialRoute(val app: String)
 @Serializable data object TrashRoute
+@Serializable data object VaultRoute
+@Serializable data object DuplicatesRoute
 
 @Composable
 fun VaultXRoot(container: AppContainer) {
@@ -138,17 +140,25 @@ private fun Explorer(container: AppContainer) {
     val running by container.runner.running.collectAsStateWithLifecycle()
 
     val undoLabel = stringResource(R.string.undo)
+    val showLabel = stringResource(R.string.show)
     LaunchedEffect(Unit) {
         container.runner.outcomes.collect { outcome ->
             launch {
                 snackbars.currentSnackbarData?.dismiss()
                 val undo = (outcome as? Outcome.Trashed)?.entries.orEmpty()
+                val place = when (outcome) {
+                    is Outcome.Compressed -> outcome.zip.parentFile
+                    is Outcome.Extracted -> outcome.result.takeIf { it.isDirectory } ?: outcome.result.parentFile
+                    else -> null
+                }
                 val result = snackbars.showSnackbar(
                     outcomeMessage(context, outcome),
-                    actionLabel = if (undo.isEmpty()) null else undoLabel,
+                    actionLabel = if (undo.isNotEmpty()) undoLabel else if (place != null) showLabel else null,
                     duration = SnackbarDuration.Long,
                 )
-                if (result == SnackbarResult.ActionPerformed) actions.restore(undo)
+                if (result == SnackbarResult.ActionPerformed) {
+                    if (place != null) nav.openFolder(place) else actions.restore(undo)
+                }
             }
         }
     }
@@ -227,6 +237,8 @@ private fun Screens(nav: NavHostController, container: AppContainer, actions: Fi
                 onSocial = { nav.navigate(SocialRoute(it.id)) },
                 onCategory = { nav.navigate(CategoryRoute(it.name)) },
                 onVolume = { nav.openFolder(it.root) },
+                onVault = { nav.navigate(VaultRoute) },
+                onDuplicates = { nav.navigate(DuplicatesRoute) },
                 onTrash = { nav.navigate(TrashRoute) },
                 onSearch = { nav.navigate(SearchRoute(null)) },
             )
@@ -245,5 +257,7 @@ private fun Screens(nav: NavHostController, container: AppContainer, actions: Fi
             SocialScreen(container, actions, SOCIAL_APPS.first { it.id == id }, pickDestination, back)
         }
         composable<TrashRoute> { TrashScreen(container, actions, back) }
+        composable<VaultRoute> { VaultScreen(container, actions, back) }
+        composable<DuplicatesRoute> { DuplicatesScreen(container, actions, back) }
     }
 }

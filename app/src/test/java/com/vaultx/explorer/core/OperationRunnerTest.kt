@@ -21,6 +21,7 @@ class OperationRunnerTest {
     private lateinit var phone: File
     private lateinit var card: File
     private lateinit var trash: TrashRepository
+    private lateinit var vault: Vault
     private lateinit var runner: OperationRunner
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val touched = mutableListOf<File>()
@@ -30,7 +31,8 @@ class OperationRunnerTest {
         phone = tmp.newFolder("phone"); card = tmp.newFolder("card")
         trash = TrashRepository({ listOf(phone, card) })
         val operations = FileOperations({ trash.put(it) }, usableSpace = { gate?.await(); Long.MAX_VALUE })
-        runner = OperationRunner(scope, operations, trash) { touched += it }
+        vault = Vault(File(tmp.newFolder("private"), "vault"))
+        runner = OperationRunner(scope, operations, trash, vault, { listOf(phone, card) }) { touched += it }
     }
 
     @After fun tearDown() = scope.cancel()
@@ -101,5 +103,25 @@ class OperationRunnerTest {
         val repo = TrashRepository({ listOf(phone, card) }, { now })
         repo.put(file(card, "old")); now++; repo.put(file(phone, "new"))
         assertEquals(listOf("new", "old"), repo.entries().map { it.name })
+    }
+
+    @Test fun `files go into the vault and come back, and the gallery hears of both`() {
+        val a = file(phone, "a"); val b = file(card, "b")
+        runner.addToVault(listOf(a, File(phone, "gone"), b))
+        val added = outcome() as Outcome.AddedToVault
+        assertEquals(2, added.count); assertEquals(1, added.failed)
+        assertEquals(listOf(a, b), touched)
+        runner.takeOutOfVault(vault.entries())
+        assertEquals(setOf(a, b), (outcome() as Outcome.TakenOutOfVault).files.toSet())
+        assertEquals(4, touched.size)
+    }
+
+    @Test fun `compress and extract report the result`() {
+        runner.compress(listOf(file(phone, "a")), phone, "z.zip", "pw".toCharArray())
+        val zip = (outcome() as Outcome.Compressed).zip
+        runner.extract(zip, card, "no".toCharArray())
+        assertEquals(Outcome.ZipFailed(true, ZipProblem.WRONG_PASSWORD), outcome())
+        runner.extract(zip, card, "pw".toCharArray())
+        assertEquals(File(card, "a"), (outcome() as Outcome.Extracted).result)
     }
 }

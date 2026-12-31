@@ -68,6 +68,8 @@ fun HomeScreen(
     onSocial: (SocialApp) -> Unit,
     onCategory: (FileCategory) -> Unit,
     onVolume: (Volume) -> Unit,
+    onVault: () -> Unit,
+    onDuplicates: () -> Unit,
     onTrash: () -> Unit,
     onSearch: () -> Unit,
 ) {
@@ -111,6 +113,8 @@ fun HomeScreen(
                 CategoryRow(category, total) { onCategory(category) }
             }
             HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            ToolRow(R.drawable.ic_lock, R.string.vault_title, onVault)
+            ToolRow(R.drawable.ic_content_copy, R.string.duplicates_title, onDuplicates)
             HomeRow(
                 title = stringResource(R.string.trash_title),
                 detail = if (state.trash.fileCount == 0) "" else LocalContext.current.bytes(state.trash.bytes),
@@ -236,6 +240,11 @@ private fun CategoryRow(category: FileCategory, total: Measure?, onClick: () -> 
     Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
         Box(Modifier.size(12.dp).clip(CircleShape).background(category.color).clearAndSetSemantics {})
     }
+}
+
+@Composable
+private fun ToolRow(icon: Int, title: Int, onClick: () -> Unit) = HomeRow(stringResource(title), detail = "", onClick) {
+    Glyph(icon, Modifier.size(24.dp), MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

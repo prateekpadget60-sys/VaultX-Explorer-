@@ -4,6 +4,7 @@ import android.content.Context
 import com.vaultx.explorer.R
 import com.vaultx.explorer.core.FailureReason
 import com.vaultx.explorer.core.Outcome
+import com.vaultx.explorer.core.ZipProblem
 
 /** One or two sentences about how a job ended. Failures are always mentioned. */
 fun outcomeMessage(context: Context, outcome: Outcome): String {
@@ -33,6 +34,24 @@ fun outcomeMessage(context: Context, outcome: Outcome): String {
         }
         is Outcome.Trashed -> message(R.plurals.done_trash, outcome.entries.size, R.plurals.failed_trash, outcome.failed)
         is Outcome.Restored -> message(R.plurals.done_restore, outcome.files.size, R.plurals.failed_restore, outcome.failed)
+        is Outcome.Compressed -> context.getString(R.string.done_compress, outcome.zip.name)
+        is Outcome.Extracted -> context.getString(R.string.done_extract, outcome.result.name)
+        is Outcome.ZipFailed -> context.getString(
+            when (outcome.problem) {
+                ZipProblem.WRONG_PASSWORD -> R.string.zip_wrong_password
+                ZipProblem.NO_SPACE -> R.string.why_space
+                ZipProblem.OTHER -> if (outcome.extracting) R.string.failed_extract else R.string.failed_compress
+            },
+        )
+        is Outcome.AddedToVault -> message(
+            R.plurals.done_vault_add, outcome.count, R.plurals.failed_move, outcome.failed, R.string.why_space.takeIf { outcome.noSpace },
+        )
+        is Outcome.TakenOutOfVault -> {
+            // Says where the files are, because the vault does not show it.
+            val place = outcome.files.map { it.parentFile?.name }.distinct().singleOrNull()
+            message(R.plurals.done_move, outcome.files.size, R.plurals.failed_move, outcome.failed, R.string.why_space.takeIf { outcome.noSpace }) +
+                if (place != null && outcome.failed == 0) ". " + context.getString(R.string.vault_back_in, place) else ""
+        }
         is Outcome.DeletedForever -> message(R.plurals.done_forever, outcome.count, R.plurals.failed_trash, outcome.failed)
     }
 }

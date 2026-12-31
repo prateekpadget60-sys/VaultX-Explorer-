@@ -6,6 +6,8 @@ import java.util.Properties
 import java.util.UUID
 
 const val TRASH_DAYS = 30
+/** Where files go back to when their old place is not known or not there. */
+const val RESTORED_FOLDER = "Restored"
 const val DAY_MILLIS = 24L * 60 * 60 * 1000
 
 /** [deletedAt] is null if the record of the deletion is damaged. Such a file never expires. */
@@ -136,7 +138,7 @@ class TrashBin(
         return TrashEntry(
             id = id,
             name = stored.name,
-            original = original ?: File(volumeRoot, "Restored/${stored.name}"),
+            original = original ?: File(volumeRoot, "$RESTORED_FOLDER/${stored.name}"),
             deletedAt = info.getProperty("deletedAt")?.toLongOrNull(),
             size = info.getProperty("size")?.toLongOrNull() ?: measure(listOf(stored)).bytes,
             isDirectory = stored.isDirectory,
