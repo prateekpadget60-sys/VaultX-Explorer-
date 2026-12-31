@@ -1,8 +1,6 @@
 package com.vaultx.explorer.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -48,19 +46,16 @@ fun TrashScreen(container: AppContainer, actions: FileActions, onBack: () -> Uni
         },
         bottomBar = {
             if (selection.active) {
-                BottomPanel {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                        PanelAction(R.drawable.ic_restore_from_trash, R.string.trash_restore, Modifier.weight(1f)) {
-                            actions.restore(chosen)
-                            selection.clear()
-                        }
-                        PanelAction(R.drawable.ic_delete_forever, R.string.trash_delete_forever, Modifier.weight(1f)) {
-                            actions.deleteForever(chosen)
-                        }
+                PanelActions(2) { each ->
+                    PanelAction(R.drawable.ic_restore_from_trash, R.string.trash_restore, each) {
+                        actions.restore(chosen)
+                        selection.clear()
                     }
+                    PanelAction(R.drawable.ic_delete_forever, R.string.trash_delete_forever, each) { actions.deleteForever(chosen) }
                 }
             }
         },
+        snackbarHost = { Snackbars() },
     ) { padding ->
         when {
             load is Load.Busy -> BusyState(Modifier.padding(padding))

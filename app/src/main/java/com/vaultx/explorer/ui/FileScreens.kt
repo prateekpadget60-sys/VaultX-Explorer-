@@ -54,9 +54,7 @@ import com.vaultx.explorer.core.SocialApp
 import com.vaultx.explorer.core.SortBy
 import com.vaultx.explorer.core.SortOrder
 import com.vaultx.explorer.core.listFolder
-import com.vaultx.explorer.core.socialFiles
 import com.vaultx.explorer.data.AppContainer
-import com.vaultx.explorer.data.BrowseSettings
 import com.vaultx.explorer.data.Clipboard
 import java.io.File
 
@@ -67,7 +65,7 @@ private fun FileScreen(
     actions: FileActions,
     inFolder: Boolean,
     onPickedUp: () -> Unit,
-    topBar: @Composable () -> Unit,
+    topBar: @Composable (Selection) -> Unit,
     belowBar: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     content: @Composable (Modifier, Selection) -> Unit,
@@ -78,14 +76,15 @@ private fun FileScreen(
     Scaffold(
         topBar = {
             Column {
-                if (selection.active) SelectionBar(chosen.size, selection::clear) { selection.replace(items.map { it.file.path }) } else topBar()
+                if (selection.active) SelectionBar(chosen.size, selection::clear) { selection.replace(items.map { it.file.path }) } else topBar(selection)
                 // Stays while selecting, so the list does not jump under the user's finger.
                 belowBar()
             }
         },
         bottomBar = {
-            if (selection.active) SelectionActions(chosen, actions, inFolder, onPickedUp, selection::clear) else bottomBar()
+            if (chosen.isNotEmpty()) SelectionActions(chosen, actions, inFolder, onPickedUp, selection::clear) else if (!selection.active) bottomBar()
         },
+        snackbarHost = { Snackbars() },
     ) { padding -> content(Modifier.padding(padding), selection) }
 }
 
@@ -111,11 +110,17 @@ fun BrowseScreen(
         actions = actions,
         inFolder = true,
         onPickedUp = {},
-        topBar = {
+        topBar = { selection ->
             ScreenBar({ BarTitle(if (folder == root) rootLabel else folder.name) }, onBack) {
                 GlyphButton(R.drawable.ic_search, R.string.search) { onSearch(folder) }
                 SortMenu(settings.sort) { container.settings.setBrowse(settings.copy(sort = it)) }
-                FolderMenu(settings, onNewFolder = { actions.newFolder(folder) }, onSettings = container.settings::setBrowse)
+                MoreMenu { entry ->
+                    if (!(load as? Load.Ready)?.value.isNullOrEmpty()) entry(R.string.select) { selection.start() }
+                    entry(R.string.new_folder) { actions.newFolder(folder) }
+                    entry(if (settings.showHidden) R.string.hide_hidden else R.string.show_hidden) {
+                        container.settings.setBrowse(settings.copy(showHidden = !settings.showHidden))
+                    }
+                }
             }
         },
         belowBar = { if (folder != root) Breadcrumbs(root, rootLabel, folder, onFolder) },
@@ -201,22 +206,6 @@ private fun SortMenu(sort: SortOrder, onSort: (SortOrder) -> Unit) {
 }
 
 @Composable
-private fun FolderMenu(settings: BrowseSettings, onNewFolder: () -> Unit, onSettings: (BrowseSettings) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    GlyphButton(R.drawable.ic_more_vert, R.string.more) { open = true }
-    DropdownMenu(open, { open = false }) {
-        DropdownMenuItem({ Text(stringResource(R.string.new_folder)) }, onClick = {
-            open = false
-            onNewFolder()
-        })
-        DropdownMenuItem({ Text(stringResource(if (settings.showHidden) R.string.hide_hidden else R.string.show_hidden)) }, onClick = {
-            open = false
-            onSettings(settings.copy(showHidden = !settings.showHidden))
-        })
-    }
-}
-
-@Composable
 private fun PasteBar(clipboard: Clipboard, onCancel: () -> Unit, onPaste: () -> Unit) = BottomPanel {
     val count = clipboard.files.size
     Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -233,26 +222,30 @@ private fun PasteBar(clipboard: Clipboard, onCancel: () -> Unit, onPaste: () -> 
 }
 
 @Composable
-fun SearchScreen(container: AppContainer, actions: FileActions, folder: File?, onPickedUp: () -> Unit, onBack: () -> Unit) {
-    val model = viewModel { SearchViewModel(container, folder) }
+fun SearchScreen(container: AppContainer, actions: FileActions, scope: SearchScope, onPickedUp: () -> Unit, onBack: () -> Unit) {
+    val model = viewModel { SearchViewModel(container, scope) }
     val query by model.query.collectAsStateWithLifecycle()
     val results by model.results.collectAsStateWithLifecycle()
     val focus = remember { FocusRequester() }
     var asked by rememberSaveable { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
-    val hint = if (folder == null) {
-        stringResource(R.string.search_hint_all)
-    } else {
-        val root = remember(folder) { container.volumes.rootOf(folder) }
-        stringResource(R.string.search_hint, if (folder == root) container.volumes.labelFor(folder) else folder.name)
+    val place = when (scope) {
+        SearchScope.Everywhere -> null
+        is SearchScope.Folder -> remember(scope) {
+            val root = container.volumes.rootOf(scope.folder)
+            if (scope.folder == root) container.volumes.labelFor(root) else scope.folder.name
+        }
+        is SearchScope.Category -> stringResource(scope.category.label)
+        is SearchScope.Social -> stringResource(scope.app.label)
     }
+    val hint = if (place == null) stringResource(R.string.search_hint_all) else stringResource(R.string.search_hint, place)
 
     FileScreen(
         items = results.items,
         actions = actions,
         inFolder = false,
         onPickedUp = onPickedUp,
-        topBar = {
+        topBar = { selection ->
             ScreenBar(
                 title = {
                     TextField(
@@ -280,7 +273,14 @@ fun SearchScreen(container: AppContainer, actions: FileActions, folder: File?, o
                     }
                 },
                 onBack = onBack,
-            )
+            ) {
+                if (results.items.isNotEmpty()) MoreMenu { entry ->
+                    entry(R.string.select) {
+                        keyboard?.hide()
+                        selection.start()
+                    }
+                }
+            }
         },
     ) { modifier, selection ->
         Column(modifier) {
@@ -314,16 +314,16 @@ fun SearchScreen(container: AppContainer, actions: FileActions, folder: File?, o
 }
 
 @Composable
-fun CategoryScreen(container: AppContainer, actions: FileActions, category: FileCategory, onPickedUp: () -> Unit, onBack: () -> Unit) {
+fun CategoryScreen(container: AppContainer, actions: FileActions, category: FileCategory, onSearch: () -> Unit, onPickedUp: () -> Unit, onBack: () -> Unit) {
     val load by viewModel {
-        LoadViewModel(container) { container.mediaIndex.files().filter { it.category == category }.sortedByDescending { it.modifiedAt } }
+        LoadViewModel(container) { container.filesOf(category, it.mediaSort) }
     }.state.collectAsStateWithLifecycle()
     FileScreen(
         items = (load as? Load.Ready)?.value ?: NoFiles,
         actions = actions,
         inFolder = false,
         onPickedUp = onPickedUp,
-        topBar = { ScreenBar({ BarTitle(stringResource(category.label)) }, onBack) },
+        topBar = { ListBar(container, stringResource(category.label), (load as? Load.Ready)?.value, it, onSearch, onBack) },
     ) { modifier, selection ->
         val items = (load as? Load.Ready)?.value
         when {
@@ -334,11 +334,24 @@ fun CategoryScreen(container: AppContainer, actions: FileActions, category: File
     }
 }
 
+/** The top bar of the lists that Home opens. */
+@Composable
+private fun ListBar(container: AppContainer, title: String, items: List<FileItem>?, selection: Selection, onSearch: () -> Unit, onBack: () -> Unit) {
+    val settings by container.settings.browse.collectAsStateWithLifecycle()
+    ScreenBar({ BarTitle(title) }, onBack) {
+        if (!items.isNullOrEmpty()) {
+            GlyphButton(R.drawable.ic_search, R.string.search, onClick = onSearch)
+            SortMenu(settings.mediaSort) { container.settings.setBrowse(settings.copy(mediaSort = it)) }
+            MoreMenu { entry -> entry(R.string.select) { selection.start() } }
+        }
+    }
+}
+
 private val FileCategory.isVisual get() = this == FileCategory.PHOTO || this == FileCategory.VIDEO
 
 @Composable
-fun SocialScreen(container: AppContainer, actions: FileActions, app: SocialApp, onPickedUp: () -> Unit, onBack: () -> Unit) {
-    val load by viewModel { LoadViewModel(container) { socialFiles(app, container.volumes.roots()) } }.state.collectAsStateWithLifecycle()
+fun SocialScreen(container: AppContainer, actions: FileActions, app: SocialApp, onSearch: () -> Unit, onPickedUp: () -> Unit, onBack: () -> Unit) {
+    val load by viewModel { LoadViewModel(container) { container.filesOf(app, it.mediaSort) } }.state.collectAsStateWithLifecycle()
     var filterName by rememberSaveable { mutableStateOf<String?>(null) }
     val filter = filterName?.let(FileCategory::valueOf)
     val all = (load as? Load.Ready)?.value
@@ -349,9 +362,7 @@ fun SocialScreen(container: AppContainer, actions: FileActions, app: SocialApp, 
         actions = actions,
         inFolder = false,
         onPickedUp = onPickedUp,
-        topBar = {
-            ScreenBar({ BarTitle(name) }, onBack)
-        },
+        topBar = { ListBar(container, name, shown, it, onSearch, onBack) },
         belowBar = {
             if (!all.isNullOrEmpty()) {
                 val counts = remember(all) { all.groupingBy { it.category }.eachCount() }

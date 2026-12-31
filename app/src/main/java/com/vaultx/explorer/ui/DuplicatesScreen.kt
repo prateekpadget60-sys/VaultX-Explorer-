@@ -89,7 +89,7 @@ fun DuplicatesScreen(container: AppContainer, actions: FileActions, onBack: () -
     val selection = rememberSelection(remember(groups) { groups.flatMap { g -> g.files.map { it.file.path } } })
     val chosen = remember(groups, selection) { groups.flatMap { it.files }.filter { it.file.path in selection } }
     val selectExtras = { selection.replace(groups.flatMap { g -> g.files.drop(1).map { it.file.path } }) }
-    // Not a snackbar, because that would cover the delete button.
+    // Not a snackbar, so that it stays next to the delete button until the choice changes.
     var refused by remember { mutableStateOf(false) }
     BackHandler(selection.active) { selection.clear() }
 
@@ -121,6 +121,7 @@ fun DuplicatesScreen(container: AppContainer, actions: FileActions, onBack: () -
                 }
             }
         },
+        snackbarHost = { Snackbars() },
     ) { padding ->
         val modifier = Modifier.padding(padding)
         when (val s = state) {

@@ -50,7 +50,7 @@ fun VaultXTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, content = content)
 }
 
-/** One colour per kind of file, the same in the storage bar and in lists. Checked for colour-blind readers. */
+/** One colour per kind of file, for the storage bar and its legend. Checked for colour-blind readers. */
 val FileCategory.color: Color
     @Composable @ReadOnlyComposable
     get() {
@@ -62,4 +62,17 @@ val FileCategory.color: Color
             FileCategory.DOCUMENT -> if (dark) Color(0xFFD28E05) else Color(0xFFF2A600)
             else -> MaterialTheme.colorScheme.outline
         }
+    }
+
+/**
+ * The same hues for the icons in lists, darker in light mode so they stand out from their grey tile (3:1 or more).
+ * Not for the bar: these shades are too alike for colour-blind readers, who can tell icons apart by shape.
+ */
+val FileCategory.iconColor: Color
+    @Composable @ReadOnlyComposable
+    get() = if (isSystemInDarkTheme()) color else when (this) {
+        FileCategory.VIDEO -> Color(0xFFCF3F0A)
+        FileCategory.AUDIO -> Color(0xFF00957A)
+        FileCategory.DOCUMENT -> Color(0xFFB07A00)
+        else -> color
     }

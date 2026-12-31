@@ -16,9 +16,7 @@ import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -96,7 +94,10 @@ fun VaultScreen(container: AppContainer, actions: FileActions, onBack: () -> Uni
     if (unlocked && hasLock) {
         UnlockedVault(container, actions, onBack)
     } else {
-        Scaffold(topBar = { ScreenBar({ BarTitle(stringResource(R.string.vault_title)) }, onBack) }) { padding ->
+        Scaffold(
+            topBar = { ScreenBar({ BarTitle(stringResource(R.string.vault_title)) }, onBack) },
+            snackbarHost = { Snackbars() },
+        ) { padding ->
             if (hasLock) {
                 EmptyState(R.drawable.ic_lock, stringResource(R.string.vault_locked_title), Modifier.padding(padding), stringResource(R.string.vault_locked_body)) {
                     Button(ask) { Text(stringResource(R.string.vault_unlock)) }
@@ -154,25 +155,24 @@ private fun UnlockedVault(container: AppContainer, actions: FileActions, onBack:
             if (selection.active) {
                 SelectionBar(chosen.size, selection::clear) { selection.replace(items.map { it.file.path }) }
             } else {
-                ScreenBar({ BarTitle(stringResource(R.string.vault_title)) }, onBack)
-            }
-        },
-        bottomBar = {
-            if (selection.active) {
-                BottomPanel {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                        PanelAction(R.drawable.ic_drive_file_move, R.string.vault_take_out, Modifier.weight(1f)) {
-                            actions.takeOutOfVault(chosen)
-                            selection.clear()
-                        }
-                        PanelAction(R.drawable.ic_share, R.string.share, Modifier.weight(1f)) { actions.share(chosen.map { it.stored }) }
-                        PanelAction(R.drawable.ic_delete_forever, R.string.trash_delete_forever, Modifier.weight(1f)) {
-                            actions.deleteFromVault(chosen)
-                        }
-                    }
+                ScreenBar({ BarTitle(stringResource(R.string.vault_title)) }, onBack) {
+                    if (entries.isNotEmpty()) MoreMenu { entry -> entry(R.string.select) { selection.start() } }
                 }
             }
         },
+        bottomBar = {
+            if (chosen.isNotEmpty()) {
+                PanelActions(3) { each ->
+                    PanelAction(R.drawable.ic_drive_file_move, R.string.vault_take_out, each) {
+                        actions.takeOutOfVault(chosen)
+                        selection.clear()
+                    }
+                    PanelAction(R.drawable.ic_share, R.string.share, each) { actions.share(chosen.map { it.stored }) }
+                    PanelAction(R.drawable.ic_delete_forever, R.string.trash_delete_forever, each) { actions.deleteFromVault(chosen) }
+                }
+            }
+        },
+        snackbarHost = { Snackbars() },
     ) { padding ->
         when {
             load is Load.Busy -> BusyState(Modifier.padding(padding))
