@@ -52,6 +52,13 @@ fun outcomeMessage(context: Context, outcome: Outcome): String {
             message(R.plurals.done_move, outcome.files.size, R.plurals.failed_move, outcome.failed, R.string.why_space.takeIf { outcome.noSpace }) +
                 if (place != null && outcome.failed == 0) ". " + context.getString(R.string.vault_back_in, place) else ""
         }
+        is Outcome.Archived -> {
+            val run = outcome.run
+            when {
+                run.stored.isEmpty() && run.failed == 0 -> context.getString(if (run.stopped) R.string.cancelled else R.string.archive_none_old)
+                else -> message(R.plurals.done_archive, run.stored.size, R.plurals.failed_archive, run.failed, R.string.why_space.takeIf { run.noSpace })
+            }
+        }
         is Outcome.DeletedForever -> message(R.plurals.done_forever, outcome.count, R.plurals.failed_trash, outcome.failed)
     }
 }

@@ -85,6 +85,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object TrashRoute
 @Serializable data object VaultRoute
 @Serializable data object DuplicatesRoute
+@Serializable data object ArchiveRoute
+@Serializable data object ArchivedFilesRoute
 
 @Composable
 fun VaultXRoot(container: AppContainer) {
@@ -98,7 +100,10 @@ fun VaultXRoot(container: AppContainer) {
                 onPauseOrDispose {}
             }
             if (allowed) {
-                LaunchedEffect(Unit) { container.purgeTrash() }
+                LaunchedEffect(Unit) {
+                    container.purgeTrash()
+                    container.archive.catchUp()
+                }
                 Explorer(container)
             } else {
                 AccessScreen()
@@ -159,6 +164,7 @@ private fun Explorer(container: AppContainer) {
             launch {
                 snackbars.currentSnackbarData?.dismiss()
                 val undo = (outcome as? Outcome.Trashed)?.entries.orEmpty()
+                val archived = (outcome as? Outcome.Archived)?.run?.stored.orEmpty()
                 val place = when (outcome) {
                     is Outcome.Compressed -> outcome.zip.parentFile
                     is Outcome.Extracted -> outcome.result.takeIf { it.isDirectory } ?: outcome.result.parentFile
@@ -166,11 +172,15 @@ private fun Explorer(container: AppContainer) {
                 }
                 val result = snackbars.showSnackbar(
                     outcomeMessage(context, outcome),
-                    actionLabel = if (undo.isNotEmpty()) undoLabel else if (place != null) showLabel else null,
+                    actionLabel = if (undo.isNotEmpty() || archived.isNotEmpty()) undoLabel else if (place != null) showLabel else null,
                     duration = SnackbarDuration.Long,
                 )
                 if (result == SnackbarResult.ActionPerformed) {
-                    if (place != null) nav.openFolder(place) else actions.restore(undo)
+                    when {
+                        place != null -> nav.openFolder(place)
+                        archived.isNotEmpty() -> actions.undoArchive(archived)
+                        else -> actions.restore(undo)
+                    }
                 }
             }
         }
@@ -288,6 +298,7 @@ private fun NavGraphBuilder.screens(nav: NavHostController, container: AppContai
             onVolume = { nav.openFolder(it.root) },
             onVault = { nav.navigate(VaultRoute) },
             onDuplicates = { nav.navigate(DuplicatesRoute) },
+            onArchive = { nav.navigate(ArchiveRoute) },
             onTrash = { nav.navigate(TrashRoute) },
             onSearch = { nav.navigate(SearchRoute()) },
         )
@@ -309,6 +320,8 @@ private fun NavGraphBuilder.screens(nav: NavHostController, container: AppContai
     screen<TrashRoute> { TrashScreen(container, actions, back) }
     screen<VaultRoute> { VaultScreen(container, actions, back) }
     screen<DuplicatesRoute> { DuplicatesScreen(container, actions, back) }
+    screen<ArchiveRoute> { ArchiveScreen(container, actions, { nav.navigate(ArchivedFilesRoute) }, back) }
+    screen<ArchivedFilesRoute> { ArchivedFilesScreen(container, actions, back) }
 }
 
 /** A screen whose icons can travel to and from others. */

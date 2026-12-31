@@ -46,12 +46,14 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.vaultx.explorer.R
+import com.vaultx.explorer.core.ArchivedFile
 import com.vaultx.explorer.core.ConflictChoice
 import com.vaultx.explorer.core.DuplicateGroup
 import com.vaultx.explorer.core.FileCategory
 import com.vaultx.explorer.core.FileItem
 import com.vaultx.explorer.core.Measure
 import com.vaultx.explorer.core.NameResult
+import com.vaultx.explorer.core.NoSpaceException
 import com.vaultx.explorer.core.TrashEntry
 import com.vaultx.explorer.core.VaultEntry
 import com.vaultx.explorer.core.findConflicts
@@ -65,6 +67,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.util.ArrayList
 
 private const val SHARE_LIMIT = 200
@@ -170,6 +173,28 @@ class FileActions(
     }
 
     fun restore(entries: List<TrashEntry>) = orBusy(container.runner.restore(entries))
+    fun archiveNow() = orBusy(container.archive.runNow())
+    fun restoreArchived(entries: List<ArchivedFile>) = orBusy(container.archive.restore(entries))
+
+    fun undoArchive(stored: List<File>) {
+        scope.launch {
+            val all = withContext(Dispatchers.IO) { container.archive.files.entries() }
+            restoreArchived(stored.toSet().let { wanted -> all.filter { it.stored in wanted } })
+        }
+    }
+
+    /** A compressed file is unpacked to a passing copy first, which the other app can only read. */
+    fun openArchived(entry: ArchivedFile) {
+        if (!entry.packed) return open(FileItem(entry.stored, false, entry.size, entry.modifiedAt))
+        scope.launch {
+            try {
+                openElsewhere(withContext(Dispatchers.IO) { container.archive.preview(entry) }, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (e: IOException) {
+                say(if (e is NoSpaceException) R.string.why_space else R.string.archive_open_failed)
+            }
+        }
+    }
+
     fun showFolderOf(file: File) { file.parentFile?.let(openFolder) }
 
     fun pickUp(files: List<File>, move: Boolean): Boolean {
@@ -291,7 +316,7 @@ private fun measured(files: List<File>): Measure? =
     produceState<Measure?>(null, files) { value = withContext(Dispatchers.IO) { measure(files) } }.value
 
 @Composable
-private fun ConfirmDialog(title: String, body: String, confirm: Int, onClose: () -> Unit, onConfirm: () -> Unit) {
+fun ConfirmDialog(title: String, body: String, confirm: Int, onClose: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(title) },
