@@ -33,7 +33,11 @@ signed with the same key, so to build from several machines put a `keystore.prop
 |---|---|
 | `core` | File work with no Android code in it: listing, copying, the trash bin, the vault, zip files, duplicates, social folders. All of it is tested. |
 | `data` | What comes from Android: storage volumes, the media index, settings, the copy service |
-| `ui` | Screens |
+| `ui` | Screens. Colours, type, cards, charts and motion follow [DESIGN.md](DESIGN.md). |
 
 To support another social app, add it to `core/SocialFolders.kt`, to `queries` in `AndroidManifest.xml`,
 and give it a name in `ui/HomeScreen.kt`.
+
+## Licences
+
+The Figtree typeface is used under the SIL Open Font License, in [licenses/Figtree-OFL.txt](licenses/Figtree-OFL.txt).

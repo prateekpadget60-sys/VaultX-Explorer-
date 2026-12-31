@@ -3,6 +3,16 @@
 package com.vaultx.explorer.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -20,17 +30,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
@@ -61,6 +74,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -70,10 +84,12 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -125,6 +141,16 @@ fun ScreenBar(title: @Composable () -> Unit, onBack: (() -> Unit)?, actions: @Co
     )
 }
 
+/** Trades the normal top bar for the selection bar and back. */
+@Composable
+fun SwappingBar(selecting: Boolean, selectionBar: @Composable () -> Unit, bar: @Composable () -> Unit) {
+    AnimatedContent(
+        selecting,
+        transitionSpec = { fadeIn(tween(Motion.QUICK)) togetherWith fadeOut(tween(Motion.QUICK)) },
+        label = "top bar",
+    ) { shown -> Box(Modifier.ignoreTouches(shown != selecting)) { if (shown) selectionBar() else bar() } }
+}
+
 /** From here on, two texts side by side leave too little room for either. */
 @Composable
 fun isTextLarge() = LocalDensity.current.fontScale >= 1.3f
@@ -150,7 +176,8 @@ fun SelectionBar(count: Int, onClear: () -> Unit, selectLabel: Int = R.string.se
 
 @Composable
 fun BottomPanel(content: @Composable () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+    val shape = MaterialTheme.shapes.large.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))
+    Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainer) {
         Box(Modifier.navigationBarsPadding().fillMaxWidth()) { content() }
     }
 }
@@ -168,7 +195,7 @@ fun PanelActions(count: Int, actions: @Composable (Modifier) -> Unit) = BottomPa
 fun PanelAction(@DrawableRes icon: Int, label: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
         modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(MaterialTheme.shapes.medium)
             .combinedClickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 64.dp)
             .padding(vertical = 10.dp, horizontal = 8.dp),
@@ -202,14 +229,21 @@ val LocalSnackbars = staticCompositionLocalOf { SnackbarHostState() }
 fun Snackbars() = SnackbarHost(LocalSnackbars.current)
 
 @Composable
-fun EmptyState(@DrawableRes icon: Int, title: String, modifier: Modifier = Modifier, body: String? = null, action: @Composable () -> Unit = {}) {
+fun EmptyState(
+    @DrawableRes icon: Int,
+    title: String,
+    modifier: Modifier = Modifier,
+    body: String? = null,
+    progress: DialProgress? = null,
+    action: @Composable () -> Unit = {},
+) {
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 72.dp),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 56.dp).appear(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Glyph(icon, Modifier.size(40.dp), MaterialTheme.colorScheme.outline)
-        Spacer(Modifier.height(16.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        DialBadge(icon, progress = progress)
+        Spacer(Modifier.height(20.dp))
+        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         if (body != null) {
             Spacer(Modifier.height(8.dp))
             Text(
@@ -235,13 +269,83 @@ fun BusyState(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { if (visible) CircularProgressIndicator() }
 }
 
+/** Where a row sits in its group. The outer corners of a group are round, the ones between rows nearly square. */
+data class Place(val first: Boolean, val last: Boolean) {
+    constructor(index: Int, count: Int) : this(index == 0, index == count - 1)
+}
+
+/** The rounded background of a row. A selected row stands out of its group with round corners all around. */
+@Composable
+fun rowShape(place: Place, selected: Boolean = false): Shape {
+    val spec = MaterialTheme.motionScheme.fastEffectsSpec<Dp>()
+    val top by animateDpAsState(if (place.first || selected) 20.dp else 4.dp, spec, label = "top corners")
+    val bottom by animateDpAsState(if (place.last || selected) 20.dp else 4.dp, spec, label = "bottom corners")
+    return RoundedCornerShape(top, top, bottom, bottom)
+}
+
+@Composable
+fun rowColor(selected: Boolean): Color = animateColorAsState(
+    if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+    MaterialTheme.motionScheme.fastEffectsSpec(),
+    label = "row",
+).value
+
+/** The space around the rows of a list. */
+val ListPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp)
+val RowGap = Arrangement.spacedBy(2.dp)
+
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier) = Text(
+    text,
+    modifier.padding(horizontal = 20.dp, vertical = 10.dp).semantics { heading() },
+    style = MaterialTheme.typography.titleMedium,
+)
+
+/** One number that matters on this screen, and what it means. */
+@Composable
+fun SummaryCard(value: String, label: String, modifier: Modifier = Modifier, note: String? = null, chart: (@Composable () -> Unit)? = null) {
+    Surface(modifier.fillMaxWidth().padding(bottom = 10.dp), MaterialTheme.shapes.large, MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.padding(16.dp)) {
+            Column(Modifier.semantics(mergeDescendants = true) {}) {
+                Text(value, style = MaterialTheme.typography.headlineMedium)
+                Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (chart != null) {
+                Spacer(Modifier.height(14.dp))
+                chart()
+            }
+            if (note != null) {
+                Spacer(Modifier.height(10.dp))
+                Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** The tick on a selected file. Its ring has the colour of the row, so it stands out from any picture. */
+@Composable
+private fun SelectedBadge(selected: Boolean, ring: Color, modifier: Modifier = Modifier) {
+    AnimatedVisibility(
+        selected,
+        modifier,
+        enter = scaleIn(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+        exit = scaleOut(MaterialTheme.motionScheme.fastEffectsSpec()) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+    ) {
+        Box(
+            Modifier.size(24.dp).background(ring, CircleShape).padding(2.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Glyph(R.drawable.ic_check, Modifier.size(14.dp), MaterialTheme.colorScheme.onPrimary) }
+    }
+}
+
 /** A picture of the file where there is one, otherwise the icon of its kind. */
 @Composable
 fun FileThumb(item: FileItem, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(6.dp)
-    Box(modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+    Box(modifier.clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
         when {
-            item.isDirectory -> Glyph(R.drawable.ic_folder, Modifier.size(24.dp), MaterialTheme.colorScheme.primary)
+            item.isDirectory -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                Glyph(R.drawable.ic_folder, Modifier.size(24.dp), MaterialTheme.colorScheme.onPrimaryContainer)
+            }
             else -> {
                 Glyph(item.category.icon, Modifier.size(24.dp), item.category.iconColor)
                 if (item.category == FileCategory.PHOTO || item.category == FileCategory.VIDEO) {
@@ -257,15 +361,20 @@ fun ItemRow(
     title: String,
     subtitle: String,
     selected: Boolean,
+    place: Place,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailing: @Composable () -> Unit = {},
     leading: @Composable () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
+    val color = rowColor(selected)
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
-            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .clip(rowShape(place, selected))
+            .background(color)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {
@@ -274,23 +383,26 @@ fun ItemRow(
                 },
             )
             .semantics { this.selected = selected }
-            .heightIn(min = 64.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .heightIn(min = 68.dp)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        leading()
-        Spacer(Modifier.width(16.dp))
+        Box {
+            leading()
+            SelectedBadge(selected, color, Modifier.align(Alignment.BottomEnd).offset(6.dp, 6.dp))
+        }
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = if (isTextLarge()) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (selected) Glyph(R.drawable.ic_check_circle, Modifier.padding(start = 12.dp), MaterialTheme.colorScheme.primary)
+        trailing()
     }
 }
 
@@ -302,40 +414,53 @@ fun FileCollection(
     selection: Selection,
     onOpen: (FileItem) -> Unit,
     modifier: Modifier = Modifier,
+    header: (@Composable () -> Unit)? = null,
     subtitle: @Composable (FileItem) -> String = { it.subtitle() },
 ) {
     val click = { item: FileItem -> if (selection.active) selection.toggle(item.file.path) else onOpen(item) }
     if (grid) {
         LazyVerticalGrid(
             GridCells.Adaptive(108.dp),
-            modifier.fillMaxSize(),
-            contentPadding = PaddingValues(2.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier.fillMaxSize().appear(),
+            contentPadding = ListPadding,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            items(items, key = { it.file.path }) { item -> FileTile(item, item.file.path in selection, { click(item) }) { selection.toggle(item.file.path) } }
+            if (header != null) item(HEADER, span = { GridItemSpan(maxLineSpan) }) { header() }
+            items(items, key = { it.file.path }) { item ->
+                FileTile(item, item.file.path in selection, { click(item) }, { selection.toggle(item.file.path) }, Modifier.animateItem())
+            }
         }
     } else {
-        LazyColumn(modifier.fillMaxSize()) {
-            items(items, key = { it.file.path }) { item ->
+        LazyColumn(modifier.fillMaxSize().appear(), contentPadding = ListPadding, verticalArrangement = RowGap) {
+            if (header != null) item(HEADER) { header() }
+            itemsIndexed(items, key = { _, it -> it.file.path }) { index, item ->
                 ItemRow(
                     title = item.name,
                     subtitle = subtitle(item),
                     selected = item.file.path in selection,
+                    place = Place(index, items.size),
                     onClick = { click(item) },
                     onLongClick = { selection.toggle(item.file.path) },
-                ) { FileThumb(item, Modifier.size(44.dp)) }
+                    modifier = Modifier.animateItem(),
+                ) { FileThumb(item, Modifier.size(48.dp)) }
             }
         }
     }
 }
 
+/** A path always starts with a slash, so no file has this key. */
+private const val HEADER = "header"
+
 @Composable
-private fun FileTile(item: FileItem, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun FileTile(item: FileItem, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier) {
     val haptics = LocalHapticFeedback.current
+    val inset by animateDpAsState(if (selected) 10.dp else 0.dp, MaterialTheme.motionScheme.fastEffectsSpec(), label = "inset")
     Box(
-        Modifier
+        modifier
             .aspectRatio(1f)
+            .clip(MaterialTheme.shapes.small)
+            .background(rowColor(selected))
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {
@@ -348,16 +473,12 @@ private fun FileTile(item: FileItem, selected: Boolean, onClick: () -> Unit, onL
                 this.selected = selected
             },
     ) {
-        FileThumb(item, Modifier.fillMaxSize().padding(if (selected) 10.dp else 0.dp))
+        FileThumb(item, Modifier.fillMaxSize().padding(inset))
         if (item.category == FileCategory.VIDEO) {
             Surface(Modifier.align(Alignment.BottomStart).padding(6.dp), CircleShape, Color(0xB3000000), Color.White) {
                 Glyph(R.drawable.ic_movie, Modifier.padding(4.dp).size(14.dp))
             }
         }
-        if (selected) {
-            Surface(Modifier.align(Alignment.TopEnd).padding(4.dp), CircleShape, MaterialTheme.colorScheme.surface) {
-                Glyph(R.drawable.ic_check_circle, Modifier.size(22.dp), MaterialTheme.colorScheme.primary)
-            }
-        }
+        SelectedBadge(selected, rowColor(selected), Modifier.align(Alignment.TopEnd).padding(4.dp))
     }
 }

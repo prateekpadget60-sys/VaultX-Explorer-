@@ -3,6 +3,6 @@
     <style name="Theme.VaultX" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window</item>
     </style>
-    <color name="window">#FFFFFF</color>
-    <color name="brand">#1E5247</color>
+    <color name="window">#F1F5F3</color>
+    <color name="brand">#10372E</color>
 </resources>

@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -50,10 +51,12 @@ import com.vaultx.explorer.R
 import com.vaultx.explorer.core.FileCategory
 import com.vaultx.explorer.core.FileItem
 import com.vaultx.explorer.core.HOME_CATEGORIES
+import com.vaultx.explorer.core.Measure
 import com.vaultx.explorer.core.SocialApp
 import com.vaultx.explorer.core.SortBy
 import com.vaultx.explorer.core.SortOrder
 import com.vaultx.explorer.core.listFolder
+import com.vaultx.explorer.core.summarize
 import com.vaultx.explorer.data.AppContainer
 import com.vaultx.explorer.data.Clipboard
 import java.io.File
@@ -67,7 +70,7 @@ private fun FileScreen(
     onPickedUp: () -> Unit,
     topBar: @Composable (Selection) -> Unit,
     belowBar: @Composable () -> Unit = {},
-    bottomBar: @Composable () -> Unit = {},
+    bottomBar: @Composable (visible: Boolean) -> Unit = {},
     content: @Composable (Modifier, Selection) -> Unit,
 ) {
     val selection = rememberSelection(remember(items) { items.map { it.file.path } })
@@ -76,13 +79,19 @@ private fun FileScreen(
     Scaffold(
         topBar = {
             Column {
-                if (selection.active) SelectionBar(chosen.size, selection::clear) { selection.replace(items.map { it.file.path }) } else topBar(selection)
+                SwappingBar(
+                    selection.active,
+                    { SelectionBar(chosen.size, selection::clear) { selection.replace(items.map { it.file.path }) } },
+                ) { topBar(selection) }
                 // Stays while selecting, so the list does not jump under the user's finger.
                 belowBar()
             }
         },
         bottomBar = {
-            if (chosen.isNotEmpty()) SelectionActions(chosen, actions, inFolder, onPickedUp, selection::clear) else if (!selection.active) bottomBar()
+            Column {
+                SlidingPanel(chosen.ifEmpty { null }) { SelectionActions(it, actions, inFolder, onPickedUp, selection::clear) }
+                bottomBar(!selection.active)
+            }
         },
         snackbarHost = { Snackbars() },
     ) { padding -> content(Modifier.padding(padding), selection) }
@@ -124,8 +133,8 @@ fun BrowseScreen(
             }
         },
         belowBar = { if (folder != root) Breadcrumbs(root, rootLabel, folder, onFolder) },
-        bottomBar = {
-            clipboard?.let { PasteBar(it, onCancel = { container.clipboard.value = null }) { actions.paste(folder) } }
+        bottomBar = { visible ->
+            SlidingPanel(clipboard.takeIf { visible }) { PasteBar(it, onCancel = { container.clipboard.value = null }) { actions.paste(folder) } }
         },
     ) { modifier, selection ->
         when (val state = load) {
@@ -299,7 +308,7 @@ fun SearchScreen(container: AppContainer, actions: FileActions, scope: SearchSco
                     count == SEARCH_LIMIT -> stringResource(R.string.search_limit, SEARCH_LIMIT)
                     else -> pluralStringResource(R.plurals.search_found, count, count)
                 },
-                Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -323,22 +332,34 @@ fun CategoryScreen(container: AppContainer, actions: FileActions, category: File
         actions = actions,
         inFolder = false,
         onPickedUp = onPickedUp,
-        topBar = { ListBar(container, stringResource(category.label), (load as? Load.Ready)?.value, it, onSearch, onBack) },
+        topBar = { ListBar(container, stringResource(category.label), { CategoryIcon(category, 32.dp, Modifier.travels(category.name)) }, (load as? Load.Ready)?.value, it, onSearch, onBack) },
     ) { modifier, selection ->
         val items = (load as? Load.Ready)?.value
         when {
             items == null -> BusyState(modifier)
             items.isEmpty() -> EmptyState(category.icon, stringResource(R.string.category_empty), modifier = modifier)
-            else -> FileCollection(items, category.isVisual, selection, actions::open, modifier)
+            else -> FileCollection(items, category.isVisual, selection, actions::open, modifier, header = {
+                val total = remember(items) { Measure(items.size, items.sumOf { it.size }) }
+                SummaryCard(LocalContext.current.bytes(total.bytes), fileCount(total.fileCount))
+            })
         }
     }
 }
 
 /** The top bar of the lists that Home opens. */
 @Composable
-private fun ListBar(container: AppContainer, title: String, items: List<FileItem>?, selection: Selection, onSearch: () -> Unit, onBack: () -> Unit) {
+private fun ListBar(container: AppContainer, title: String, icon: @Composable () -> Unit, items: List<FileItem>?, selection: Selection, onSearch: () -> Unit, onBack: () -> Unit) {
     val settings by container.settings.browse.collectAsStateWithLifecycle()
-    ScreenBar({ BarTitle(title) }, onBack) {
+    ScreenBar(
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Large text needs the room.
+                if (!isTextLarge()) icon()
+                BarTitle(title)
+            }
+        },
+        onBack = onBack,
+    ) {
         if (!items.isNullOrEmpty()) {
             GlyphButton(R.drawable.ic_search, R.string.search, onClick = onSearch)
             SortMenu(settings.mediaSort) { container.settings.setBrowse(settings.copy(mediaSort = it)) }
@@ -362,11 +383,11 @@ fun SocialScreen(container: AppContainer, actions: FileActions, app: SocialApp, 
         actions = actions,
         inFolder = false,
         onPickedUp = onPickedUp,
-        topBar = { ListBar(container, name, shown, it, onSearch, onBack) },
+        topBar = { ListBar(container, name, { SocialIcon(app, 32.dp, Modifier.travels(app.id)) }, shown, it, onSearch, onBack) },
         belowBar = {
             if (!all.isNullOrEmpty()) {
                 val counts = remember(all) { all.groupingBy { it.category }.eachCount() }
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp)) {
                     FilterChip(filter == null, { filterName = null }, { Text("${stringResource(R.string.category_all)} ${all.size}") })
                     for (category in HOME_CATEGORIES) {
                         val count = counts[category] ?: 0
@@ -387,7 +408,21 @@ fun SocialScreen(container: AppContainer, actions: FileActions, app: SocialApp, 
                 stringResource(R.string.social_empty_body, name),
             )
             shown.isEmpty() -> EmptyState(R.drawable.ic_folder, stringResource(R.string.category_empty), modifier = modifier)
-            else -> FileCollection(shown, filter?.isVisual == true, selection, actions::open, modifier)
+            else -> FileCollection(
+                shown,
+                filter?.isVisual == true,
+                selection,
+                actions::open,
+                modifier,
+                header = if (filter != null) null else {
+                    {
+                        val summary = remember(all) { summarize(all) }
+                        SummaryCard(LocalContext.current.bytes(summary.values.sumOf { it.bytes }), stringResource(R.string.social_total, name)) {
+                            TypeBreakdown(summary)
+                        }
+                    }
+                },
+            )
         }
     }
 }

@@ -108,6 +108,12 @@ class ListScreensTest {
         assertEquals(0, count("bill copy.pdf"))
     }
 
+    @Test fun `an app's files start with how much they take up`() {
+        tap("WhatsApp"); waitUntil { count("saved by WhatsApp") > 0 }
+        assertEquals(2, count("15 B"))
+        assertTrue(top("saved by WhatsApp") < top("letter.pdf"))
+    }
+
     @Test fun `a message does not cover the move buttons`() {
         tap("Phone storage"); waitUntil { count("one.txt") > 0 }
         compose.onNodeWithText("one.txt").performTouchInput { longClick() }

@@ -15,7 +15,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -23,7 +22,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Button
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +42,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.center
@@ -152,16 +151,17 @@ private fun UnlockedVault(container: AppContainer, actions: FileActions, onBack:
 
     Scaffold(
         topBar = {
-            if (selection.active) {
-                SelectionBar(chosen.size, selection::clear) { selection.replace(items.map { it.file.path }) }
-            } else {
+            SwappingBar(
+                selection.active,
+                { SelectionBar(chosen.size, selection::clear) { selection.replace(items.map { it.file.path }) } },
+            ) {
                 ScreenBar({ BarTitle(stringResource(R.string.vault_title)) }, onBack) {
                     if (entries.isNotEmpty()) MoreMenu { entry -> entry(R.string.select) { selection.start() } }
                 }
             }
         },
         bottomBar = {
-            if (chosen.isNotEmpty()) {
+            SlidingPanel(chosen.ifEmpty { null }) { chosen ->
                 PanelActions(3) { each ->
                     PanelAction(R.drawable.ic_drive_file_move, R.string.vault_take_out, each) {
                         actions.takeOutOfVault(chosen)
@@ -179,15 +179,20 @@ private fun UnlockedVault(container: AppContainer, actions: FileActions, onBack:
             entries.isEmpty() -> EmptyState(
                 R.drawable.ic_lock, stringResource(R.string.vault_empty_title), Modifier.padding(padding), stringResource(R.string.vault_empty_body),
             )
-            else -> Column(Modifier.padding(padding)) {
-                Text(
-                    stringResource(R.string.vault_note),
-                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                FileCollection(items, grid = false, selection, onOpen = { if (it.isViewable) viewing = it else actions.openFromVault(it) })
-            }
+            else -> FileCollection(
+                items,
+                grid = false,
+                selection,
+                onOpen = { if (it.isViewable) viewing = it else actions.openFromVault(it) },
+                Modifier.padding(padding),
+                header = {
+                    SummaryCard(
+                        LocalContext.current.bytes(items.sumOf { it.size }),
+                        pluralStringResource(R.plurals.vault_total, items.size, items.size),
+                        note = stringResource(R.string.vault_note),
+                    )
+                },
+            )
         }
     }
     val photos = remember(items) { items.filter { it.isViewable } }
@@ -217,7 +222,7 @@ private fun PhotoViewer(photos: List<FileItem>, start: Int, onClose: () -> Unit)
         val limitY = size.height * (scale - 1) / 2
         offset = Offset(moved.x.coerceIn(-limitX, limitX), moved.y.coerceIn(-limitY, limitY))
     }
-    Box(Modifier.fillMaxSize().background(Color.Black).onSizeChanged { size = it }) {
+    Box(Modifier.fillMaxSize().appear().background(Color.Black).onSizeChanged { size = it }) {
         HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = scale == 1f) { page ->
             val current = page == pager.currentPage
             AsyncImage(
