@@ -3,4 +3,5 @@
 <paths>
     <root-path name="storage" path="storage/" />
     <files-path name="vault" path="vault/files/" />
+    <cache-path name="remote" path="remote/" />
 </paths>

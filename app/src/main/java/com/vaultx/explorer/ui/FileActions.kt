@@ -60,6 +60,7 @@ import com.vaultx.explorer.core.measure
 import com.vaultx.explorer.core.safeToDelete
 import com.vaultx.explorer.data.AppContainer
 import com.vaultx.explorer.data.Clipboard
+import com.vaultx.explorer.data.remote.RemotePick
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -108,8 +109,8 @@ class FileActions(
         openElsewhere(item.file, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
     }
 
-    /** Another app gets to read this one file. It cannot see the rest of the vault. */
-    fun openFromVault(item: FileItem) = openElsewhere(item.file, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    /** Another app gets to read this one file. It cannot see the rest of the vault, or change what is on a server. */
+    fun openReadOnly(file: File) = openElsewhere(file, Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
     private fun openElsewhere(file: File, access: Int) {
         val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri(file), mimeType(file)).addFlags(access)
@@ -177,8 +178,13 @@ class FileActions(
             say(R.string.protected_items)
             return false
         }
+        container.remote.picked.value = null
         container.clipboard.value = Clipboard(files, move)
         return true
+    }
+
+    fun download(pick: RemotePick, destination: File) {
+        if (container.remote.startDownload(pick, destination)) container.remote.picked.value = null else say(R.string.busy)
     }
 
     fun paste(destination: File) {
@@ -291,7 +297,7 @@ private fun measured(files: List<File>): Measure? =
     produceState<Measure?>(null, files) { value = withContext(Dispatchers.IO) { measure(files) } }.value
 
 @Composable
-private fun ConfirmDialog(title: String, body: String, confirm: Int, onClose: () -> Unit, onConfirm: () -> Unit) {
+internal fun ConfirmDialog(title: String, body: String, confirm: Int, onClose: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(title) },
@@ -307,7 +313,7 @@ private fun ConfirmDialog(title: String, body: String, confirm: Int, onClose: ()
 }
 
 @Composable
-private fun NameDialog(
+internal fun NameDialog(
     title: Int,
     label: Int,
     confirm: Int,

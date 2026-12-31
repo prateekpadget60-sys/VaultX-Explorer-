@@ -71,6 +71,8 @@ import com.vaultx.explorer.core.SOCIAL_APPS
 import com.vaultx.explorer.data.AppContainer
 import com.vaultx.explorer.data.label
 import com.vaultx.explorer.data.progressText
+import com.vaultx.explorer.ui.remote.Crumb
+import com.vaultx.explorer.ui.remote.remoteScreens
 import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -85,6 +87,11 @@ import kotlinx.serialization.Serializable
 @Serializable data object TrashRoute
 @Serializable data object VaultRoute
 @Serializable data object DuplicatesRoute
+@Serializable data object ConnectionsRoute
+/** [id] is the connection to change, or null to add one. */
+@Serializable data class ConnectionFormRoute(val kind: String, val id: String? = null)
+/** [trail] is a list of [Crumb], from the first folder below the root to the one shown. */
+@Serializable data class RemoteRoute(val id: String, val trail: String = "[]")
 
 @Composable
 fun VaultXRoot(container: AppContainer) {
@@ -156,11 +163,16 @@ private fun Explorer(container: AppContainer) {
     val showLabel = stringResource(R.string.show)
     LaunchedEffect(Unit) {
         container.runner.outcomes.collect { outcome ->
+            if (outcome is Outcome.ReadyToOpen) {
+                actions.openReadOnly(outcome.copy)
+                return@collect
+            }
             launch {
                 snackbars.currentSnackbarData?.dismiss()
                 val undo = (outcome as? Outcome.Trashed)?.entries.orEmpty()
                 val place = when (outcome) {
                     is Outcome.Compressed -> outcome.zip.parentFile
+                    is Outcome.Downloaded -> outcome.files.firstOrNull()?.parentFile
                     is Outcome.Extracted -> outcome.result.takeIf { it.isDirectory } ?: outcome.result.parentFile
                     else -> null
                 }
@@ -286,6 +298,7 @@ private fun NavGraphBuilder.screens(nav: NavHostController, container: AppContai
             onSocial = { nav.navigate(SocialRoute(it.id)) },
             onCategory = { nav.navigate(CategoryRoute(it.name)) },
             onVolume = { nav.openFolder(it.root) },
+            onRemote = { nav.navigate(ConnectionsRoute) },
             onVault = { nav.navigate(VaultRoute) },
             onDuplicates = { nav.navigate(DuplicatesRoute) },
             onTrash = { nav.navigate(TrashRoute) },
@@ -309,8 +322,9 @@ private fun NavGraphBuilder.screens(nav: NavHostController, container: AppContai
     screen<TrashRoute> { TrashScreen(container, actions, back) }
     screen<VaultRoute> { VaultScreen(container, actions, back) }
     screen<DuplicatesRoute> { DuplicatesScreen(container, actions, back) }
+    remoteScreens(nav, container, actions, back, pickDestination)
 }
 
 /** A screen whose icons can travel to and from others. */
-private inline fun <reified T : Any> NavGraphBuilder.screen(crossinline content: @Composable (NavBackStackEntry) -> Unit) =
+internal inline fun <reified T : Any> NavGraphBuilder.screen(crossinline content: @Composable (NavBackStackEntry) -> Unit) =
     composable<T> { entry -> CompositionLocalProvider(LocalScreen provides this) { MovingScreen { content(entry) } } }

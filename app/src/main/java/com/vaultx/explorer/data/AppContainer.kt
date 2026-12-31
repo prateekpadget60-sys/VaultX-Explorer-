@@ -10,6 +10,9 @@ import com.vaultx.explorer.core.OperationRunner
 import com.vaultx.explorer.core.TrashRepository
 import com.vaultx.explorer.core.Vault
 import com.vaultx.explorer.core.installedSocialApps
+import com.vaultx.explorer.core.remote.SecretBox
+import com.vaultx.explorer.data.remote.KeystoreBox
+import com.vaultx.explorer.data.remote.RemoteCenter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,7 +31,7 @@ data class Clipboard(val files: List<File>, val move: Boolean)
 private const val VAULT_FOLDER = "vault"
 
 /** Everything that lives as long as the app does. */
-class AppContainer(private val context: Context) {
+class AppContainer(private val context: Context, secrets: SecretBox = KeystoreBox()) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val volumes = Volumes(context)
@@ -39,6 +42,7 @@ class AppContainer(private val context: Context) {
     val vault = Vault(File(context.filesDir, VAULT_FOLDER))
     val runner = OperationRunner(scope, operations, trash, vault, { volumes.roots() }, ::reindex)
     val clipboard = MutableStateFlow<Clipboard?>(null)
+    val remote = RemoteCenter(context, scope, runner, secrets, trash::put, ::reindex)
 
     init {
         scope.launch {
