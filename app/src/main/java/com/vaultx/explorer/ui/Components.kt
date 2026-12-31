@@ -111,11 +111,11 @@ fun ScreenBar(title: @Composable () -> Unit, onBack: (() -> Unit)?, actions: @Co
 fun BarTitle(text: String) = Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
 @Composable
-fun SelectionBar(count: Int, onClear: () -> Unit, onSelectAll: () -> Unit) {
+fun SelectionBar(count: Int, onClear: () -> Unit, selectLabel: Int = R.string.select_all, onSelectAll: () -> Unit) {
     TopAppBar(
         title = { Text(pluralStringResource(R.plurals.selected, count, count)) },
         navigationIcon = { GlyphButton(R.drawable.ic_close, R.string.end_selection, onClick = onClear) },
-        actions = { GlyphButton(R.drawable.ic_select_all, R.string.select_all, onClick = onSelectAll) },
+        actions = { GlyphButton(R.drawable.ic_select_all, selectLabel, onClick = onSelectAll) },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     )
 }

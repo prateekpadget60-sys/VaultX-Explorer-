@@ -7,8 +7,11 @@ A file explorer for Android 11 and later. Kotlin, Jetpack Compose, no internet p
 - **Home**: folders of the social apps on the phone, then storage use, photos, videos, audio, documents and the trash bin
 - **Explorer**: browse phone storage, memory cards and USB drives that Android mounts; sort, search, copy, move, rename, share, create folders
 - **Trash bin**: deleted files wait 30 days in a hidden `.VaultXTrash` folder on their own volume and can be restored
+- **Private vault**: files move into the app's own storage, where other apps can't see them, and open with the phone's fingerprint, PIN, pattern or password. They are not encrypted a second time by VaultX, and uninstalling deletes them.
+- **Zip**: compress files and folders with an optional password (AES-256), and extract zip files
+- **Duplicate files**: finds files with identical contents and always leaves at least one copy
 
-Zip files, the cleaner, the duplicate finder and the apps screen come next. FTP and LAN follow in version 1.1.
+The cleaner and the apps screen come next. FTP and LAN follow in version 1.1.
 
 ## Build
 
@@ -28,7 +31,7 @@ signed with the same key, so to build from several machines put a `keystore.prop
 
 | Folder | Holds |
 |---|---|
-| `core` | File work with no Android code in it: listing, copying, the trash bin, social folders. All of it is tested. |
+| `core` | File work with no Android code in it: listing, copying, the trash bin, the vault, zip files, duplicates, social folders. All of it is tested. |
 | `data` | What comes from Android: storage volumes, the media index, settings, the copy service |
 | `ui` | Screens |
 

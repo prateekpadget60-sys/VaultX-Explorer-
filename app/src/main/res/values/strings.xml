@@ -180,4 +180,70 @@
     <string name="detail_size">Size</string>
     <string name="detail_modified">Changed</string>
     <string name="close">Close</string>
+
+    <string name="open">Open</string>
+    <string name="show">Show</string>
+    <string name="hide">Hide</string>
+
+    <string name="compress">Compress</string>
+    <string name="compress_menu">Compress to zip</string>
+    <string name="extract">Extract</string>
+    <string name="zip_default_name">Archive</string>
+    <string name="zip_name">Zip file name</string>
+    <string name="zip_password">Password</string>
+    <string name="zip_password_optional">Password (optional)</string>
+    <string name="zip_password_hint">Nobody can recover a forgotten password. File names stay visible.</string>
+    <plurals name="zip_title">
+        <item quantity="one">Compress %1$d item</item>
+        <item quantity="other">Compress %1$d items</item>
+    </plurals>
+    <string name="unzip_body">%1$s, to be extracted into “%2$s”.</string>
+    <string name="unzip_unreadable">VaultX can’t read this zip file. It may be damaged or incomplete.</string>
+    <string name="open_elsewhere">Try another app</string>
+    <string name="zip_wrong_password">Wrong password. Nothing was extracted.</string>
+    <string name="failed_extract">This zip file couldn’t be extracted. It may be damaged.</string>
+    <string name="failed_compress">The zip file couldn’t be created.</string>
+    <string name="done_compress">“%1$s” created</string>
+    <string name="done_extract">“%1$s” extracted</string>
+    <string name="job_compress">Compressing</string>
+    <string name="job_extract">Extracting</string>
+
+    <string name="vault_title">Private vault</string>
+    <string name="vault_locked_title">The vault is locked</string>
+    <string name="vault_locked_body">Unlock it with your fingerprint or face, or with the PIN, pattern or password of this phone.</string>
+    <string name="vault_unlock">Unlock</string>
+    <string name="vault_prompt">Unlock your private vault</string>
+    <string name="vault_no_lock_title">Set a screen lock first</string>
+    <string name="vault_no_lock_body">The vault opens with the fingerprint, PIN, pattern or password of this phone, and none is set.</string>
+    <string name="vault_needs_lock">Set a screen lock on this phone first. The vault opens with it.</string>
+    <string name="vault_open_settings">Open security settings</string>
+    <string name="vault_empty_title">The vault is empty</string>
+    <string name="vault_empty_body">Select files anywhere in VaultX, then tap More and “Move to vault”. Other apps can’t see files in here.</string>
+    <string name="vault_note">Move these files out before you uninstall VaultX or change phones, or they will be lost.</string>
+    <string name="vault_add">Move to vault</string>
+    <plurals name="vault_add_title">
+        <item quantity="one">Move %1$d file to the private vault?</item>
+        <item quantity="other">Move %1$d files to the private vault?</item>
+    </plurals>
+    <string name="vault_add_body">Your gallery and other apps will no longer see them. Copies already backed up, for example in Google Photos, stay there.\n\nUninstalling VaultX deletes the files in the vault.</string>
+    <string name="vault_take_out">Move out</string>
+    <string name="vault_back_in">Now in “%1$s”.</string>
+    <string name="job_vault_add">Moving to the vault</string>
+    <string name="job_vault_take_out">Moving out of the vault</string>
+    <plurals name="done_vault_add"><item quantity="one">%1$d file moved to the vault</item><item quantity="other">%1$d files moved to the vault</item></plurals>
+
+    <string name="duplicates_title">Duplicate files</string>
+    <string name="duplicates_scanning">Looking for duplicates</string>
+    <string name="duplicates_listing">Listing files…</string>
+    <string name="duplicates_none_title">No duplicate files</string>
+    <string name="duplicates_none_body">Every file on this phone is different.</string>
+    <string name="duplicates_select">Select extras</string>
+    <string name="duplicates_note">Extra copies take up %1$s. Tap a picture to open it. “Select extras” keeps the oldest file of each group.</string>
+    <plurals name="duplicates_group">
+        <item quantity="one">%1$d copy, %2$s each</item>
+        <item quantity="other">%1$d identical files, %2$s each</item>
+    </plurals>
+    <string name="duplicates_delete">Delete %1$s</string>
+    <string name="duplicates_keep_one">One copy of each file has to stay.</string>
+    <string name="duplicates_changed">These files have changed since the scan, so nothing was deleted.</string>
 </resources>

@@ -8,6 +8,7 @@ import com.vaultx.explorer.core.FileOperations
 import com.vaultx.explorer.core.InstalledSocialApp
 import com.vaultx.explorer.core.OperationRunner
 import com.vaultx.explorer.core.TrashRepository
+import com.vaultx.explorer.core.Vault
 import com.vaultx.explorer.core.installedSocialApps
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +24,9 @@ import java.io.File
 /** Files waiting for the user to pick a destination folder. */
 data class Clipboard(val files: List<File>, val move: Boolean)
 
+/** Also named in res/xml/file_paths.xml. */
+private const val VAULT_FOLDER = "vault"
+
 /** Everything that lives as long as the app does. */
 class AppContainer(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -32,7 +36,8 @@ class AppContainer(private val context: Context) {
     val settings = Settings(context)
     val trash = TrashRepository({ volumes.roots() })
     val operations = FileOperations(moveToTrash = { trash.put(it) })
-    val runner = OperationRunner(scope, operations, trash, ::reindex)
+    val vault = Vault(File(context.filesDir, VAULT_FOLDER))
+    val runner = OperationRunner(scope, operations, trash, vault, { volumes.roots() }, ::reindex)
     val clipboard = MutableStateFlow<Clipboard?>(null)
 
     init {

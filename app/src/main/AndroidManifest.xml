@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
+    <!-- Unlocks the private vault. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
     <!-- The social apps in core/SocialFolders.kt. Android hides installed apps that are not listed. -->
     <queries>
         <package android:name="com.whatsapp" />
@@ -23,13 +26,19 @@
         <package android:name="org.thoughtcrime.securesms" />
     </queries>
 
+    <!--
+        The private vault lives in the app's own storage. hasFragileUserData makes Android offer to keep it when VaultX is
+        uninstalled, and manageSpaceActivity replaces the "Clear storage" button that would empty it.
+    -->
     <application
         android:name=".VaultXApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
             android:fullBackupContent="false"
+        android:hasFragileUserData="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:manageSpaceActivity=".MainActivity"
         android:supportsRtl="true"
         android:theme="@style/Theme.VaultX">
 

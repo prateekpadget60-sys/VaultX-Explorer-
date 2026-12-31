@@ -119,13 +119,18 @@ val JobKind.label: Int
         JobKind.MOVE -> R.string.job_move
         JobKind.DELETE -> R.string.job_delete
         JobKind.RESTORE -> R.string.job_restore
+        JobKind.COMPRESS -> R.string.job_compress
+        JobKind.EXTRACT -> R.string.job_extract
+        JobKind.VAULT_ADD -> R.string.job_vault_add
+        JobKind.VAULT_TAKE_OUT -> R.string.job_vault_take_out
+        JobKind.VAULT_DELETE,
         JobKind.DELETE_FOREVER -> R.string.job_delete_forever
     }
 
 /** "12 MB of 80 MB" for copies, "3 of 8" for jobs that count files. Null when there is no total yet. */
 fun progressText(context: Context, running: Running): String? {
     val p = running.progress?.takeIf { it.totalBytes > 0 } ?: return null
-    return if (running.kind == JobKind.COPY || running.kind == JobKind.MOVE) {
+    return if (running.kind.countsBytes) {
         context.getString(
             R.string.job_progress,
             Formatter.formatShortFileSize(context, p.bytesDone),
