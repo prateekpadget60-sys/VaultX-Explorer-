@@ -4,6 +4,14 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +25,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -40,11 +47,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -101,7 +112,7 @@ private fun AccessScreen() {
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Glyph(R.drawable.ic_folder, Modifier.size(48.dp), MaterialTheme.colorScheme.primary)
+        DialBadge(R.drawable.ic_folder, Modifier.appear())
         Spacer(Modifier.height(24.dp))
         Text(stringResource(R.string.access_title), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(12.dp))
@@ -165,10 +176,17 @@ private fun Explorer(container: AppContainer) {
 
     Column(Modifier.fillMaxSize()) {
         val busy = rememberSlow(running)
-        Box(Modifier.weight(1f).then(if (busy != null) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)) {
+        val bar = updateTransition(busy != null, label = "job bar")
+        Box(Modifier.weight(1f).then(if (bar.currentState || bar.targetState) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)) {
             CompositionLocalProvider(LocalSnackbars provides snackbars) { Screens(nav, container, actions) }
         }
-        if (busy != null) JobBar(busy, container.runner::cancel)
+        var last by remember { mutableStateOf(busy) }
+        if (busy != null) last = busy
+        bar.AnimatedVisibility(
+            { it },
+            enter = expandVertically(tween(Motion.STANDARD, easing = Motion.Arrive), Alignment.Top) + fadeIn(tween(Motion.QUICK)),
+            exit = shrinkVertically(tween(Motion.QUICK, easing = Motion.Leave), Alignment.Top) + fadeOut(tween(Motion.QUICK)),
+        ) { Box(Modifier.ignoreTouches(busy == null)) { last?.let { JobBar(it, container.runner::cancel) } } }
     }
     actions.Dialogs()
 }
@@ -193,7 +211,8 @@ private fun JobBar(running: Running, onCancel: () -> Unit) {
     BottomPanel {
         Column {
             if (progress != null && progress.totalBytes > 0) {
-                LinearProgressIndicator({ progress.bytesDone.toFloat() / progress.totalBytes }, Modifier.fillMaxWidth())
+                val done by animateFloatAsState(progress.bytesDone.toFloat() / progress.totalBytes, tween(Motion.STANDARD), label = "job")
+                LinearProgressIndicator({ done }, Modifier.fillMaxWidth())
             } else {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
@@ -239,8 +258,11 @@ private val SearchRoute.scope: SearchScope
 private fun Screens(nav: NavHostController, container: AppContainer, actions: FileActions) {
     val back: () -> Unit = { nav.popBackStack() }
     val pickDestination = { container.volumes.roots().firstOrNull()?.let { nav.openFolder(it) } ?: Unit }
-    NavHost(nav, startDestination = HomeRoute) {
-        composable<HomeRoute> {
+    val direction = LocalLayoutDirection.current
+    val motion = remember(direction) { ScreenMotion(rightToLeft = direction == LayoutDirection.Rtl) }
+    val home = remember { KeptScreen() }
+    Box {
+        KeptScreenHost(home, motion) {
             HomeScreen(
                 container,
                 onSocial = { nav.navigate(SocialRoute(it.id)) },
@@ -252,22 +274,41 @@ private fun Screens(nav: NavHostController, container: AppContainer, actions: Fi
                 onSearch = { nav.navigate(SearchRoute()) },
             )
         }
-        composable<BrowseRoute> {
-            BrowseScreen(container, actions, File(it.toRoute<BrowseRoute>().path), nav::openFolder, { folder -> nav.navigate(SearchRoute(folder.path)) }, back)
+        NavHost(
+            nav,
+            startDestination = HomeRoute,
+            enterTransition = { motion.enter },
+            exitTransition = { motion.exit },
+            popEnterTransition = { motion.popEnter },
+            popExitTransition = { motion.popExit },
+            predictivePopEnterTransition = { motion.swipeEnter },
+            predictivePopExitTransition = { edge -> motion.swipeExit(edge) },
+        ) {
+            composable<HomeRoute> { KeptScreenSlot(home, motion) }
+            screens(nav, container, actions, back, pickDestination)
         }
-        composable<SearchRoute> {
-            SearchScreen(container, actions, it.toRoute<SearchRoute>().scope, pickDestination, back)
-        }
-        composable<CategoryRoute> {
-            val name = it.toRoute<CategoryRoute>().category
-            CategoryScreen(container, actions, FileCategory.valueOf(name), { nav.navigate(SearchRoute(category = name)) }, pickDestination, back)
-        }
-        composable<SocialRoute> { entry ->
-            val id = entry.toRoute<SocialRoute>().app
-            SocialScreen(container, actions, socialApp(id), { nav.navigate(SearchRoute(social = id)) }, pickDestination, back)
-        }
-        composable<TrashRoute> { TrashScreen(container, actions, back) }
-        composable<VaultRoute> { VaultScreen(container, actions, back) }
-        composable<DuplicatesRoute> { DuplicatesScreen(container, actions, back) }
     }
 }
+
+private fun NavGraphBuilder.screens(nav: NavHostController, container: AppContainer, actions: FileActions, back: () -> Unit, pickDestination: () -> Unit) {
+    screen<BrowseRoute> {
+        BrowseScreen(container, actions, File(it.toRoute<BrowseRoute>().path), nav::openFolder, { folder -> nav.navigate(SearchRoute(folder.path)) }, back)
+    }
+    screen<SearchRoute> {
+        SearchScreen(container, actions, it.toRoute<SearchRoute>().scope, pickDestination, back)
+    }
+    screen<CategoryRoute> {
+        val name = it.toRoute<CategoryRoute>().category
+        CategoryScreen(container, actions, FileCategory.valueOf(name), { nav.navigate(SearchRoute(category = name)) }, pickDestination, back)
+    }
+    screen<SocialRoute> { entry ->
+        val id = entry.toRoute<SocialRoute>().app
+        SocialScreen(container, actions, socialApp(id), { nav.navigate(SearchRoute(social = id)) }, pickDestination, back)
+    }
+    screen<TrashRoute> { TrashScreen(container, actions, back) }
+    screen<VaultRoute> { VaultScreen(container, actions, back) }
+    screen<DuplicatesRoute> { DuplicatesScreen(container, actions, back) }
+}
+
+private inline fun <reified T : Any> NavGraphBuilder.screen(crossinline content: @Composable (NavBackStackEntry) -> Unit) =
+    composable<T> { entry -> CompositionLocalProvider(LocalScreen provides this) { MovingScreen { content(entry) } } }

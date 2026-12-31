@@ -29,21 +29,27 @@
     <string name="social_empty_title">No saved files from %1$s</string>
     <string name="social_empty_body">VaultX can show files that %1$s has saved to phone storage. Files kept inside the app appear here after you save them.</string>
 
-    <string name="storage_title">Storage</string>
+    <string name="social_total">saved by %1$s</string>
+
     <string name="phone_storage">Phone storage</string>
     <string name="storage_used">%1$s used of %2$s</string>
     <string name="storage_free">%1$s free</string>
     <string name="storage_bar">%1$s: %2$s used of %3$s</string>
+    <string name="storage_dial">%1$s used</string>
+    <string name="storage_dial_used">used</string>
     <string name="category_photo">Photos</string>
     <string name="category_video">Videos</string>
     <string name="category_audio">Audio</string>
     <string name="category_document">Documents</string>
     <string name="category_rest">Apps, system and other files</string>
+    <string name="category_other">Other files</string>
     <string name="category_all">All</string>
     <string name="category_empty">No files here</string>
     <string name="counting">Counting…</string>
 
     <string name="trash_title">Trash bin</string>
+    <string name="trash_home_empty">Empty</string>
+    <string name="trash_total">in the trash bin</string>
     <string name="trash_empty_title">The trash bin is empty</string>
     <string name="trash_empty_body">Files you delete wait here for 30 days, so you can put them back.</string>
     <string name="trash_note">Files are deleted for good after 30 days.</string>
@@ -211,6 +217,11 @@
     <string name="job_extract">Extracting</string>
 
     <string name="vault_title">Private vault</string>
+    <string name="vault_home">Opens with your screen lock</string>
+    <plurals name="vault_total">
+        <item quantity="one">in %1$d hidden file</item>
+        <item quantity="other">in %1$d hidden files</item>
+    </plurals>
     <string name="vault_locked_title">The vault is locked</string>
     <string name="vault_locked_body">Unlock it with your fingerprint or face, or with the PIN, pattern or password of this phone.</string>
     <string name="vault_unlock">Unlock</string>
@@ -235,12 +246,14 @@
     <plurals name="done_vault_add"><item quantity="one">%1$d file moved to the vault</item><item quantity="other">%1$d files moved to the vault</item></plurals>
 
     <string name="duplicates_title">Duplicate files</string>
+    <string name="duplicates_home">Find and remove extra copies</string>
+    <string name="duplicates_total">taken up by extra copies</string>
     <string name="duplicates_scanning">Looking for duplicates</string>
     <string name="duplicates_listing">Listing files…</string>
     <string name="duplicates_none_title">No duplicate files</string>
     <string name="duplicates_none_body">Every file on this phone is different.</string>
     <string name="duplicates_select">Select extras</string>
-    <string name="duplicates_note">Extra copies take up %1$s. Tap a picture to open it. “Select extras” keeps the oldest file of each group.</string>
+    <string name="duplicates_note">Tap a picture to open it. “Select extras” keeps the oldest file of each group.</string>
     <plurals name="duplicates_group">
         <item quantity="one">%1$d copy, %2$s each</item>
         <item quantity="other">%1$d identical files, %2$s each</item>

@@ -2,11 +2,14 @@ package com.vaultx.explorer.ui
 
 import android.content.Context
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,42 +17,37 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vaultx.explorer.R
 import com.vaultx.explorer.core.FileCategory
@@ -61,6 +59,10 @@ import com.vaultx.explorer.core.storageSegments
 import com.vaultx.explorer.core.summarize
 import com.vaultx.explorer.data.AppContainer
 import com.vaultx.explorer.data.Volume
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private class HomeState(val social: List<InstalledSocialApp>, val volumes: List<Volume>, val trash: Measure)
 
@@ -80,15 +82,15 @@ fun HomeScreen(
             val trash = container.trash.entries()
             HomeState(container.socialApps(), container.volumes.list(), Measure(trash.size, trash.sumOf { it.size }))
         }
-    }.state.collectAsStateWithLifecycle()
+    }.state.collectWhenStill()
     // Separate, because counting every file takes longer than the rest.
     val media by viewModel(key = "media") {
         LoadViewModel(container) { container.mediaIndex.files().groupBy { container.volumes.rootOf(it.file) }.mapValues { summarize(it.value) } }
-    }.state.collectAsStateWithLifecycle()
+    }.state.collectWhenStill()
 
     Scaffold(
         topBar = {
-            ScreenBar({ Text(stringResource(R.string.app_name), fontWeight = FontWeight.SemiBold) }, onBack = null) {
+            ScreenBar({ Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall) }, onBack = null) {
                 GlyphButton(R.drawable.ic_search, R.string.search, onClick = onSearch)
             }
         },
@@ -100,74 +102,60 @@ fun HomeScreen(
             return@Scaffold
         }
         val summaries = (media as? Load.Ready)?.value
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
-            SectionTitle(stringResource(R.string.social_title))
-            SocialRow(state.social, onSocial)
-            Spacer(Modifier.height(20.dp))
-
-            SectionTitle(stringResource(R.string.storage_title))
-            state.volumes.forEach { volume -> VolumeRow(volume, summaries?.get(volume.root)) { onVolume(volume) } }
-            Spacer(Modifier.height(4.dp))
-            val totals = summaries?.values?.flatMap { it.entries }?.groupBy({ it.key }, { it.value })
-            for (category in HOME_CATEGORIES) {
-                val total = totals?.let { t ->
-                    t[category].orEmpty().fold(Measure(0, 0)) { a, b -> Measure(a.fileCount + b.fileCount, a.bytes + b.bytes) }
-                }
-                CategoryRow(category, total?.let { countAndSize(it) }) { onCategory(category) }
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.appear(0)) {
+                SectionTitle(stringResource(R.string.social_title))
+                SocialRow(state.social, onSocial)
             }
-            // The rest of the bar. Android does not let file apps look inside it, so there is nothing to open.
-            CategoryRow(
-                FileCategory.OTHER,
-                summaries?.let { s -> state.volumes.sumOf { v -> storageSegments(s[v.root].orEmpty(), v.usedBytes).toMap()[FileCategory.OTHER] ?: 0L } }
-                    ?.let { LocalContext.current.bytes(it) },
-            )
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            ToolRow(R.drawable.ic_lock, R.string.vault_title, onVault)
-            ToolRow(R.drawable.ic_content_copy, R.string.duplicates_title, onDuplicates)
-            HomeRow(
-                title = stringResource(R.string.trash_title),
-                detail = if (state.trash.fileCount == 0) "" else LocalContext.current.bytes(state.trash.bytes),
-                onClick = onTrash,
-            ) { Glyph(R.drawable.ic_delete, Modifier.size(24.dp), MaterialTheme.colorScheme.onSurfaceVariant) }
-            Spacer(Modifier.height(24.dp))
+            val (phone, others) = state.volumes.partition { it.isPhone }
+            phone.forEach { volume -> PhoneCard(volume, summaries?.let { it[volume.root].orEmpty() }, Modifier.appear(1)) { onVolume(volume) } }
+            others.forEach { volume -> VolumeCard(volume, summaries?.get(volume.root), Modifier.appear(1)) { onVolume(volume) } }
+            CategoryTiles(summaries, onCategory, Modifier.appear(2))
+            Column(Modifier.padding(horizontal = 12.dp).appear(3), RowGap) {
+                ToolRow(R.drawable.ic_lock, R.string.vault_title, stringResource(R.string.vault_home), Place(0, 3), onVault)
+                ToolRow(R.drawable.ic_content_copy, R.string.duplicates_title, stringResource(R.string.duplicates_home), Place(1, 3), onDuplicates)
+                ToolRow(
+                    R.drawable.ic_delete,
+                    R.string.trash_title,
+                    if (state.trash.fileCount == 0) stringResource(R.string.trash_home_empty) else countAndSize(state.trash),
+                    Place(2, 3),
+                    onTrash,
+                )
+            }
         }
     }
 }
-
-@Composable
-private fun SectionTitle(text: String) = Text(
-    text,
-    Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
-    style = MaterialTheme.typography.titleMedium,
-)
 
 @Composable
 private fun SocialRow(apps: List<InstalledSocialApp>, onOpen: (SocialApp) -> Unit) {
     if (apps.isEmpty()) {
         Text(
             stringResource(R.string.social_none),
-            Modifier.padding(horizontal = 16.dp),
+            Modifier.padding(horizontal = 20.dp),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         return
     }
-    val context = LocalContext.current
     LazyRow(contentPadding = PaddingValues(horizontal = 8.dp)) {
         items(apps, key = { it.app.id }) { installed ->
+            val touch = remember { MutableInteractionSource() }
             Column(
                 Modifier
-                    .width(88.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f))
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable { onOpen(installed.app) }
-                    .padding(vertical = 8.dp, horizontal = 4.dp),
+                    .width(84.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f))
+                    .pressScale(touch)
+                    .clip(MaterialTheme.shapes.large)
+                    .clickable(touch, LocalIndication.current) { onOpen(installed.app) }
+                    .padding(vertical = 4.dp, horizontal = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                val icon = remember(installed.packageName) { appIcon(context, installed.packageName) }
-                if (icon != null) {
-                    Image(icon, contentDescription = null, Modifier.size(52.dp))
-                } else {
-                    Glyph(R.drawable.ic_android, Modifier.size(52.dp), MaterialTheme.colorScheme.outline)
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                        SocialIcon(installed.app, 44.dp)
+                    }
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -182,109 +170,204 @@ private fun SocialRow(apps: List<InstalledSocialApp>, onOpen: (SocialApp) -> Uni
     }
 }
 
+@Composable
+fun SocialIcon(app: SocialApp, size: Dp, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var missing by remember(app) { mutableStateOf(false) }
+    val icon by produceState(loadedIcons[app.id], app) {
+        if (value != null) return@produceState
+        value = withContext(Dispatchers.IO) { app.packages.firstNotNullOfOrNull { appIcon(context, it) } }?.also { loadedIcons[app.id] = it }
+        missing = value == null
+    }
+    // Empty for the moment that loading takes the first time.
+    Box(modifier.size(size)) {
+        icon?.let { Image(it, contentDescription = null, Modifier.fillMaxSize()) }
+        if (missing) Glyph(R.drawable.ic_android, Modifier.fillMaxSize(), MaterialTheme.colorScheme.outline)
+    }
+}
+
+/** Reading an icon out of another app takes long enough to hold up an animation, so it happens once and in the background. */
+private val loadedIcons = ConcurrentHashMap<String, ImageBitmap>()
+
 /** The app's own icon from the phone, so VaultX ships no other company's logo. */
 private fun appIcon(context: Context, packageName: String): ImageBitmap? =
     runCatching { context.packageManager.getApplicationIcon(packageName).toBitmap(156, 156).asImageBitmap() }.getOrNull()
 
+/** The phone's storage as the dial of a vault door. Tapping it opens the folders. */
 @Composable
-private fun VolumeRow(volume: Volume, summary: Map<FileCategory, Measure>?, onClick: () -> Unit) {
+private fun PhoneCard(volume: Volume, summary: Map<FileCategory, Measure>?, modifier: Modifier, onClick: () -> Unit) {
     val context = LocalContext.current
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Glyph(
-                if (volume.isPhone) R.drawable.ic_hard_drive else R.drawable.ic_sd_card,
-                Modifier.size(24.dp),
-                MaterialTheme.colorScheme.primary,
-            )
-            Spacer(Modifier.width(16.dp))
-            val free = stringResource(R.string.storage_free, context.bytes(volume.freeBytes))
-            Column(Modifier.weight(1f)) {
-                Text(volume.label, style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    stringResource(R.string.storage_used, context.bytes(volume.usedBytes), context.bytes(volume.totalBytes)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (isTextLarge()) Text(free, style = MaterialTheme.typography.bodyMedium)
-            }
-            if (!isTextLarge()) Text(free, style = MaterialTheme.typography.bodyMedium)
-            Glyph(R.drawable.ic_chevron_right, Modifier.padding(start = 4.dp).size(20.dp), MaterialTheme.colorScheme.outline)
-        }
-        Spacer(Modifier.height(10.dp))
-        StorageBar(volume, summary)
-    }
-}
-
-/** The coloured rows below the bar are its legend. */
-@Composable
-private fun StorageBar(volume: Volume, summary: Map<FileCategory, Measure>?) {
-    if (volume.totalBytes <= 0) return
-    val context = LocalContext.current
-    val description = stringResource(R.string.storage_bar, volume.label, context.bytes(volume.usedBytes), context.bytes(volume.totalBytes))
-    val segments = storageSegments(summary.orEmpty(), volume.usedBytes)
-    val whole = maxOf(volume.totalBytes, segments.sumOf { it.second })
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(12.dp)
-            .clip(RoundedCornerShape(4.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .semantics { contentDescription = description },
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    val hero = LocalHero.current
+    val touch = remember { MutableInteractionSource() }
+    Surface(
+        onClick,
+        modifier.padding(horizontal = 12.dp).fillMaxWidth().pressScale(touch),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = hero.container,
+        contentColor = hero.content,
+        interactionSource = touch,
     ) {
-        for ((category, bytes) in segments) {
-            val share = bytes.toFloat() / whole
-            // Slivers under half a percent would be all gap and no colour.
-            if (share >= 0.005f) Box(Modifier.weight(share).fillMaxHeight().background(category.color))
+        val numbers = @Composable {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(volume.label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, color = hero.accent)
+                Glyph(R.drawable.ic_chevron_right, Modifier.size(20.dp), hero.accent)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(stringResource(R.string.storage_free, context.bytes(volume.freeBytes)), style = MaterialTheme.typography.headlineSmall)
+            Text(
+                stringResource(R.string.storage_used, context.bytes(volume.usedBytes), context.bytes(volume.totalBytes)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = hero.muted,
+            )
         }
-        val free = 1f - segments.sumOf { it.second }.toFloat() / whole
-        if (free > 0f) Spacer(Modifier.weight(free))
+        Column(Modifier.padding(20.dp)) {
+            if (isTextLarge() || volume.totalBytes <= 0) {
+                if (volume.totalBytes > 0) StorageDial(volume, summary, Modifier.align(Alignment.CenterHorizontally))
+                Spacer(Modifier.height(12.dp))
+                numbers()
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    StorageDial(volume, summary)
+                    Spacer(Modifier.width(20.dp))
+                    Column(Modifier.weight(1f)) { numbers() }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            DialLegend(volume, summary)
+        }
+    }
+}
+
+/** Every colour on the dial, its name and its size. Sizes appear once the files are counted. */
+@Composable
+private fun DialLegend(volume: Volume, summary: Map<FileCategory, Measure>?) {
+    val context = LocalContext.current
+    val sizes = summary?.let { storageSegments(it, volume.usedBytes).toMap() }
+    val size = { category: FileCategory -> sizes?.let { context.bytes(it[category] ?: 0L) } }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (pair in HOME_CATEGORIES.chunked(if (isTextLarge()) 1 else 2)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                for (category in pair) LegendEntry(category, size(category).orEmpty(), Modifier.weight(1f))
+            }
+        }
+        // Android does not let file apps look inside this part, so it has no tile below.
+        LegendEntry(FileCategory.OTHER, size(FileCategory.OTHER) ?: stringResource(R.string.counting), Modifier.fillMaxWidth())
     }
 }
 
 @Composable
-private fun CategoryRow(category: FileCategory, total: String?, onClick: (() -> Unit)? = null) = HomeRow(
-    title = stringResource(category.label),
-    detail = total ?: stringResource(R.string.counting),
-    onClick = onClick,
-) {
-    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(12.dp).clip(CircleShape).background(category.color).clearAndSetSemantics {})
+private fun LegendEntry(category: FileCategory, size: String, modifier: Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Dot(category.dialColor)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(category.label), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = LocalHero.current.muted)
+        Spacer(Modifier.width(8.dp))
+        Text(size, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** A memory card or USB drive. */
+@Composable
+private fun VolumeCard(volume: Volume, summary: Map<FileCategory, Measure>?, modifier: Modifier, onClick: () -> Unit) {
+    val context = LocalContext.current
+    TouchCard(onClick, modifier.padding(horizontal = 12.dp).fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconTile(R.drawable.ic_sd_card)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(volume.label, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.storage_used, context.bytes(volume.usedBytes), context.bytes(volume.totalBytes)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Glyph(R.drawable.ic_chevron_right, Modifier.size(20.dp), MaterialTheme.colorScheme.outline)
+            }
+            if (volume.totalBytes > 0) {
+                Spacer(Modifier.height(14.dp))
+                StorageBar(volume, summary)
+            }
+        }
+    }
+}
+
+/** Two by two, or one below the other when large text needs the width. */
+@Composable
+private fun CategoryTiles(summaries: Map<File?, Map<FileCategory, Measure>>?, onOpen: (FileCategory) -> Unit, modifier: Modifier) {
+    Column(modifier.padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp)) {
+        for (pair in HOME_CATEGORIES.chunked(if (isTextLarge()) 1 else 2)) {
+            Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
+                for (category in pair) {
+                    val count = summaries?.values?.sumOf { it[category]?.fileCount ?: 0 }
+                    TouchCard({ onOpen(category) }, Modifier.weight(1f).fillMaxHeight()) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            CategoryIcon(category, 44.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(category.label), style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    count?.let { fileCount(it) } ?: stringResource(R.string.counting),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** In the colour the category has on the storage dial. */
+@Composable
+fun CategoryIcon(category: FileCategory, size: Dp, modifier: Modifier = Modifier) {
+    Box(modifier.size(size).clip(RoundedCornerShape(size * 0.3f)).background(category.dialColor), contentAlignment = Alignment.Center) {
+        Glyph(category.icon, Modifier.fillMaxSize(0.55f), OnDialColor)
     }
 }
 
 @Composable
-private fun ToolRow(icon: Int, title: Int, onClick: () -> Unit) = HomeRow(stringResource(title), detail = "", onClick) {
-    Glyph(icon, Modifier.size(24.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+private fun TouchCard(onClick: () -> Unit, modifier: Modifier, content: @Composable () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    Surface(
+        onClick,
+        modifier.pressScale(touch),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        interactionSource = touch,
+        content = content,
+    )
 }
 
 @Composable
-private fun HomeRow(title: String, detail: String, onClick: (() -> Unit)?, leading: @Composable () -> Unit) {
+private fun IconTile(icon: Int) {
+    Box(
+        Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) { Glyph(icon, Modifier.size(24.dp), MaterialTheme.colorScheme.onPrimaryContainer) }
+}
+
+@Composable
+private fun ToolRow(icon: Int, title: Int, detail: String, place: Place, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .then(if (onClick == null) Modifier.semantics(mergeDescendants = true) {} else Modifier.clickable(onClick = onClick))
-            .heightIn(min = 52.dp)
-            .padding(horizontal = 16.dp),
+            .clip(rowShape(place))
+            .background(rowColor(selected = false))
+            .clickable(onClick = onClick)
+            .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        leading()
-        Spacer(Modifier.width(16.dp))
-        val info = @Composable {
-            Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        IconTile(icon)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        val below = isTextLarge() && detail.isNotEmpty()
-        Column(Modifier.weight(1f).padding(vertical = if (below) 8.dp else 0.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            if (below) info()
-        }
-        if (!below) info()
-        // Keeps the space, so that the numbers line up.
-        Glyph(
-            R.drawable.ic_chevron_right,
-            Modifier.padding(start = 4.dp).size(20.dp),
-            if (onClick == null) Color.Transparent else MaterialTheme.colorScheme.outline,
-        )
+        Glyph(R.drawable.ic_chevron_right, Modifier.size(20.dp), MaterialTheme.colorScheme.outline)
     }
 }
 

@@ -1,0 +1,16 @@
+# Compiled ahead of time instead of while the app runs, so that screens open without stutter.
+# Android does this the next time the phone is idle and charging. The libraries bring rules of their own, but leave out
+# top bars, screen layouts and most of the transitions.
+HSPLcom/vaultx/explorer/**->**(**)**
+Lcom/vaultx/explorer/**;
+HSPLandroidx/activity/**->**(**)**
+HSPLandroidx/compose/**->**(**)**
+Landroidx/compose/**;
+HSPLandroidx/collection/**->**(**)**
+HSPLandroidx/lifecycle/**->**(**)**
+HSPLandroidx/navigation/**->**(**)**
+Landroidx/navigation/**;
+HSPLandroidx/navigationevent/**->**(**)**
+HSPLcoil3/**->**(**)**
+HSPLkotlinx/coroutines/**->**(**)**
+HSPLkotlin/collections/**->**(**)**

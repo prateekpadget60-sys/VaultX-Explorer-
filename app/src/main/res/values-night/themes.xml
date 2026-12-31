@@ -3,5 +3,5 @@
     <style name="Theme.VaultX" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/window</item>
     </style>
-    <color name="window">#191919</color>
+    <color name="window">#0E1513</color>
 </resources>
