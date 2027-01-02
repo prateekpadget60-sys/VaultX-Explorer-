@@ -13,6 +13,12 @@ val testSigning = Properties().apply {
     if (file.exists()) file.inputStream().use(::load)
 }
 
+// Signs what goes to Google Play. Without this file a release still builds, unsigned. See README.md.
+val storeSigning = Properties().apply {
+    val file = rootProject.file("upload-key.properties")
+    if (file.exists()) file.inputStream().use(::load)
+}
+
 android {
     namespace = "com.vaultx.explorer"
     compileSdk {
@@ -32,6 +38,14 @@ android {
     }
 
     signingConfigs {
+        if (storeSigning.isNotEmpty()) {
+            create("store") {
+                storeFile = rootProject.file(storeSigning.getProperty("storeFile"))
+                storePassword = storeSigning.getProperty("storePassword")
+                keyAlias = storeSigning.getProperty("keyAlias")
+                keyPassword = storeSigning.getProperty("keyPassword")
+            }
+        }
         if (testSigning.isNotEmpty()) {
             getByName("debug") {
                 storeFile = file(testSigning.getProperty("storeFile"))
@@ -50,6 +64,7 @@ android {
         release {
             // Off in the store until Google and Microsoft have approved the sign-in. Before that it works for test users only.
             cloudStorage(on = providers.gradleProperty("filepitara.cloudInStore").getOrElse("false").toBoolean())
+            signingConfig = signingConfigs.findByName("store")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
