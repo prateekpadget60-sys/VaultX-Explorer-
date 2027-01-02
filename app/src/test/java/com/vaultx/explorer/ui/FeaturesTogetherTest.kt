@@ -24,8 +24,11 @@ import com.vaultx.explorer.core.Archive
 import com.vaultx.explorer.core.ArchivePlan
 import com.vaultx.explorer.core.DAY_MILLIS
 import com.vaultx.explorer.core.FileShare
+import com.vaultx.explorer.core.OLD_TRASH_FOLDER
+import com.vaultx.explorer.core.TRASH_FOLDER
 import com.vaultx.explorer.core.WebBody
 import com.vaultx.explorer.core.WebRequest
+import com.vaultx.explorer.core.blockReading
 import com.vaultx.explorer.core.filesUnder
 import com.vaultx.explorer.data.AndroidPhone
 import com.vaultx.explorer.data.AppContainer
@@ -103,6 +106,34 @@ class FeaturesTogetherTest {
     private fun FileShare.ask(path: String, query: Map<String, List<String>>, cookie: String): String {
         val answer = answer(WebRequest("GET", path, query, mapOf("cookie" to cookie), ByteArray(0), "127.0.0.1"))
         return "${answer.status} " + (answer.body as WebBody.Bytes).bytes.decodeToString()
+    }
+
+    @Test fun `Home opens while the trash bin is still being counted`() {
+        val deleted = old("Movies/holiday.mp4")
+        await(container.runner.delete(listOf(deleted)))
+        val record = File(phone, "$TRASH_FOLDER/info/${container.trash.entries().single().id}")
+        val text = record.readText()
+        blockReading(record)
+        compose.setContent { VaultXRoot(container) }
+        try {
+            waitUntil { count("Phone storage") > 0 }
+            compose.onNodeWithText("Trash bin").performScrollTo().assertIsDisplayed()
+        } finally {
+            // Also lets go of the thread that waits for the record.
+            record.writeText(text)
+        }
+    }
+
+    @Test fun `the trash of the time before the new name moves over when the trash is first used`() {
+        await(container.runner.delete(listOf(old("Movies/holiday.mp4"))))
+        val (before, after) = File(phone, OLD_TRASH_FOLDER) to File(phone, TRASH_FOLDER)
+        after.renameTo(before)
+        val updated = AppContainer(context)
+        assertTrue(updated.hasFileAccess())
+        // That check runs while the app opens, and moving a large folder takes long.
+        assertTrue(before.exists())
+        assertEquals("holiday.mp4", updated.trash.entries().single().name)
+        assertFalse(before.exists())
     }
 
     @Test fun `what is in the vault or the trash stays out of search, sharing and the archive`() {

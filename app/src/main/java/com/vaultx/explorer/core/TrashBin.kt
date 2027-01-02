@@ -73,8 +73,10 @@ class TrashBin(
 
     /** Newest deletions first. */
     fun entries(): List<TrashEntry> = filesFolder.listFiles().orEmpty()
-        .mapNotNull { holder -> holder.listFiles()?.firstOrNull()?.let { readEntry(holder.name, it) } }
+        .mapNotNull(::entryIn)
         .sortedByDescending { it.deletedAt ?: Long.MIN_VALUE }
+
+    private fun entryIn(holder: File): TrashEntry? = holder.listFiles()?.firstOrNull()?.let { readEntry(holder.name, it) }
 
     /** Puts the file back and returns where it is. An existing file with the same name is kept. */
     @Throws(IOException::class)
@@ -103,10 +105,16 @@ class TrashBin(
         return removed
     }
 
-    /** Deletes files that have been in the bin for [TRASH_DAYS] days and returns how many. */
-    fun purgeExpired(): Int = entries().count {
-        it.deletedAt != null && now() - it.deletedAt >= TRASH_DAYS * DAY_MILLIS && delete(it)
-    }
+    /**
+     * Deletes files that have been in the bin for [TRASH_DAYS] days and returns how many.
+     * Runs each time the app opens, so it opens only the records of files whose ID, which starts with the time, is old enough.
+     */
+    fun purgeExpired(): Int = filesFolder.listFiles().orEmpty()
+        .filter { holder -> holder.name.substringBefore('-').toLongOrNull()?.let(::isExpired) != false }
+        .mapNotNull(::entryIn)
+        .count { it.deletedAt != null && isExpired(it.deletedAt) && delete(it) }
+
+    private fun isExpired(deletedAt: Long) = now() - deletedAt >= TRASH_DAYS * DAY_MILLIS
 
     private fun prepareFolders() {
         for (f in listOf(filesFolder, infoFolder)) {

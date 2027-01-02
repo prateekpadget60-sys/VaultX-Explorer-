@@ -35,16 +35,19 @@ private const val VAULT_FOLDER = "vault"
 class AppContainer(private val context: Context, secrets: SecretBox = KeystoreBox()) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    /** Volumes that [adoptedRoots] is done with. */
+    private val adopted = mutableSetOf<File>()
+
     val volumes = Volumes(context)
     val mediaIndex = MediaIndex(context.contentResolver)
     val settings = Settings(context)
     val recentSearches = RecentSearches(context)
-    val trash = TrashRepository({ volumes.roots() })
+    val trash = TrashRepository(::adoptedRoots)
     val operations = FileOperations(moveToTrash = { trash.put(it) })
     val vault = Vault(File(context.filesDir, VAULT_FOLDER))
     val runner = OperationRunner(scope, operations, trash, vault, { volumes.roots() }, ::reindex)
     val share = WifiShare(scope, AndroidPhone(context, volumes, mediaIndex), onStart = { ShareService.start(context) })
-    val archive = AutoArchive(context, runner) { volumes.roots() }
+    val archive = AutoArchive(context, runner, ::adoptedRoots)
     val clipboard = MutableStateFlow<Clipboard?>(null)
     val remote = RemoteCenter(context, scope, runner, secrets, trash::put, ::reindex)
 
@@ -76,8 +79,14 @@ class AppContainer(private val context: Context, secrets: SecretBox = KeystoreBo
         scope.launch(Dispatchers.IO) { if (trash.purgeExpired() > 0) runner.filesChanged() }
     }
 
-    /** Whether there is file access. If so, also readies the trash bin and the archive, so ask this before using either. */
-    fun openStorage(): Boolean = hasFileAccess().also { if (it) adoptOldFolders(volumes.roots()) }
+    /**
+     * The storage volumes, for the trash bin and the archive. The first use of each takes over the folders from before the
+     * app had its new name. Android updates its index for every file in a folder it renames, so with a full trash bin that
+     * takes long. This is why it happens here, in the background, and not while the app opens.
+     */
+    private fun adoptedRoots(): List<File> = volumes.roots().also { roots ->
+        synchronized(adopted) { if (hasFileAccess()) adoptOldFolders(roots.filter(adopted::add)) }
+    }
 
     fun hasFileAccess(): Boolean = Environment.isExternalStorageManager()
 
