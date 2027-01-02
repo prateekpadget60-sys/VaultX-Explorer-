@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import com.vaultx.explorer.data.AppContainer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -136,6 +137,8 @@ class ListScreensTest {
         assertEquals(0, count("Trash bin"))
         tapButton("Back"); waitUntil { count("bill.pdf") == 0 }
         compose.onNodeWithText("Trash bin").performScrollTo().assertIsDisplayed()
+        // The trash bin is at the end of Home, so WhatsApp is under the top bar now.
+        compose.onRoot().performTouchInput { swipe(center, bottomCenter) }
         tap("WhatsApp"); waitUntil { count("bill.pdf") > 0 }
     }
 

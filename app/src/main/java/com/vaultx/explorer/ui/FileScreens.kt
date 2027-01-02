@@ -58,7 +58,6 @@ import com.vaultx.explorer.core.SortOrder
 import com.vaultx.explorer.core.listFolder
 import com.vaultx.explorer.core.summarize
 import com.vaultx.explorer.data.AppContainer
-import com.vaultx.explorer.data.Clipboard
 import java.io.File
 
 /** A screen of files with the selection bars that all of them share. */
@@ -111,6 +110,7 @@ fun BrowseScreen(
     val load by viewModel { LoadViewModel(container) { listFolder(folder, it.sort, it.showHidden) } }.state.collectWhenStill()
     val settings by container.settings.browse.collectAsStateWithLifecycle()
     val clipboard by container.clipboard.collectAsStateWithLifecycle()
+    val picked by container.remote.picked.collectAsStateWithLifecycle()
     val root = remember(folder) { container.volumes.rootOf(folder) ?: folder }
     val rootLabel = remember(root) { container.volumes.labelFor(root) }
 
@@ -134,7 +134,8 @@ fun BrowseScreen(
         },
         belowBar = { if (folder != root) Breadcrumbs(root, rootLabel, folder, onFolder) },
         bottomBar = { visible ->
-            SlidingPanel(clipboard.takeIf { visible }) { PasteBar(it, onCancel = { container.clipboard.value = null }) { actions.paste(folder) } }
+            SlidingPanel(clipboard.takeIf { visible }) { PasteBar(it.files.size, it.move, onCancel = { container.clipboard.value = null }) { actions.paste(folder) } }
+            SlidingPanel(picked.takeIf { visible }) { pick -> PasteBar(pick.items.size, false, { container.remote.picked.value = null }) { actions.download(pick, folder) } }
         },
     ) { modifier, selection ->
         when (val state = load) {
@@ -186,7 +187,7 @@ private fun Breadcrumbs(root: File, rootLabel: String, folder: File, onFolder: (
 }
 
 @Composable
-private fun SortMenu(sort: SortOrder, onSort: (SortOrder) -> Unit) {
+internal fun SortMenu(sort: SortOrder, onSort: (SortOrder) -> Unit) {
     var open by remember { mutableStateOf(false) }
     GlyphButton(R.drawable.ic_sort, R.string.sort) { open = true }
     DropdownMenu(open, { open = false }) {
@@ -215,17 +216,16 @@ private fun SortMenu(sort: SortOrder, onSort: (SortOrder) -> Unit) {
 }
 
 @Composable
-private fun PasteBar(clipboard: Clipboard, onCancel: () -> Unit, onPaste: () -> Unit) = BottomPanel {
-    val count = clipboard.files.size
+internal fun PasteBar(count: Int, move: Boolean, onCancel: () -> Unit, onPaste: () -> Unit) = BottomPanel {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
         Text(
-            pluralStringResource(if (clipboard.move) R.plurals.paste_move else R.plurals.paste_copy, count, count),
+            pluralStringResource(if (move) R.plurals.paste_move else R.plurals.paste_copy, count, count),
             style = MaterialTheme.typography.titleSmall,
         )
         Text(stringResource(R.string.paste_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End)) {
             TextButton(onCancel) { Text(stringResource(R.string.cancel)) }
-            Button(onPaste) { Text(stringResource(if (clipboard.move) R.string.move_here else R.string.copy_here)) }
+            Button(onPaste) { Text(stringResource(if (move) R.string.move_here else R.string.copy_here)) }
         }
     }
 }

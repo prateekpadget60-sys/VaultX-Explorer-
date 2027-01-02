@@ -1,6 +1,6 @@
 # VaultX
 
-A file explorer for Android 11 and later. Kotlin, Jetpack Compose, no internet permission.
+A file explorer for Android 11 and later. Kotlin, Jetpack Compose. It goes online only for servers and cloud storage that the user adds.
 
 ## What works
 
@@ -10,8 +10,9 @@ A file explorer for Android 11 and later. Kotlin, Jetpack Compose, no internet p
 - **Private vault**: files move into the app's own storage, where other apps can't see them, and open with the phone's fingerprint, PIN, pattern or password. They are not encrypted a second time by VaultX, and uninstalling deletes them.
 - **Zip**: compress files and folders with an optional password (AES-256), and extract zip files
 - **Duplicate files**: finds files with identical contents and always leaves at least one copy
+- **Network and cloud**: browse shared folders (SMB 2 and 3), FTP and FTPS servers, Google Drive and OneDrive; copy files both ways, open, rename, delete and create folders. Passwords and sign-ins are encrypted with a key in Android's keystore
 
-The cleaner and the apps screen come next. FTP and LAN follow in version 1.1.
+The cleaner and the apps screen come next.
 
 ## Build
 
@@ -27,11 +28,30 @@ Preview APKs are signed with the debug key of the machine that builds them. A ph
 signed with the same key, so to build from several machines put a `keystore.properties` file here with
 `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Git ignores it.
 
+### Google Drive and OneDrive
+
+Both stay switched off until the app is registered. No secret is involved in either, so the settings are in `gradle.properties`.
+
+**Google Drive.** In the [Google Cloud console](https://console.cloud.google.com/), create a project and enable the Google Drive API. Fill in
+the Google Auth Platform pages with audience "External" and add the scope `https://www.googleapis.com/auth/drive`. Then create an OAuth client of
+type "Android" for each package name and signing key that should work: `com.vaultx.explorer.preview` with the SHA-1 of the test key for
+previews, `com.vaultx.explorer` with the SHA-1 of the release key later. Set `vaultx.googleDrive=true`. In testing, only listed test users can sign in,
+and they have to again every 7 days. A public release needs Google's verification, because full Drive access is a restricted scope.
+
+**OneDrive.** In the [Microsoft Entra admin center](https://entra.microsoft.com/), register an app for "Any Entra ID Tenant + Personal Microsoft accounts".
+Under Authentication, add a redirect URI for "Mobile and desktop applications": `com.vaultx.explorer://onedrive`. Put the application (client) ID
+in `vaultx.oneDriveClientId`.
+
+### Tests against real servers
+
+`LiveServersTest` is skipped unless `VAULTX_TEST_SMB` and `VAULTX_TEST_FTPS` are set. The class says how.
+
 ## Code
 
 | Folder | Holds |
 |---|---|
 | `core` | File work with no Android code in it: listing, copying, the trash bin, the vault, zip files, duplicates, social folders. All of it is tested. |
+| `core/remote` | Everything about servers and cloud storage. Each kind is one `RemoteStorage`; to add another, write one and list it in `RemoteCenter.open`. |
 | `data` | What comes from Android: storage volumes, the media index, settings, the copy service |
 | `ui` | Screens. Colours, type, cards, charts and motion follow [DESIGN.md](DESIGN.md). |
 
@@ -39,5 +59,7 @@ To support another social app, add it to `core/SocialFolders.kt`, to `queries` i
 and give it a name in `ui/HomeScreen.kt`.
 
 ## Licences
+
+FTP uses Apache Commons Net, shared folders use smbj and dcerpc (Apache 2.0 and BSD), and cloud storage uses OkHttp (Apache 2.0).
 
 The Figtree typeface is used under the SIL Open Font License, in [licenses/Figtree-OFL.txt](licenses/Figtree-OFL.txt).

@@ -4,7 +4,7 @@
 
     <string name="access_title">Let VaultX see your files</string>
     <string name="access_body">VaultX needs access to all files to show your folders, move files and keep deleted files in its trash bin.</string>
-    <string name="access_privacy">It works on this phone only. VaultX has no internet access, so your files stay here.</string>
+    <string name="access_privacy">Your files stay on this phone. VaultX only connects to servers and cloud storage that you add yourself.</string>
     <string name="access_steps">On the next screen, turn on “Allow access to manage all files”, then come back.</string>
     <string name="access_button">Open file access setting</string>
 
@@ -261,4 +261,84 @@
     <string name="duplicates_delete">Delete %1$s</string>
     <string name="duplicates_keep_one">One copy of each file has to stay.</string>
     <string name="duplicates_changed">These files have changed since the scan, so nothing was deleted.</string>
+
+    <string name="remote_title">Network and cloud</string>
+    <string name="remote_home">Shared folders, FTP, Google Drive, OneDrive</string>
+    <string name="remote_yours">Your places</string>
+    <string name="remote_add">Add a place</string>
+    <string name="remote_smb">Shared folder</string>
+    <string name="remote_smb_about">A computer or NAS on your network (SMB)</string>
+    <string name="remote_ftp">FTP server</string>
+    <string name="remote_ftp_about">With or without encryption (FTPS)</string>
+    <string name="remote_google">Google Drive</string>
+    <string name="remote_google_about">Sign in with your Google account</string>
+    <string name="remote_onedrive">OneDrive</string>
+    <string name="remote_onedrive_about">Sign in with your Microsoft account</string>
+    <string name="remote_not_yet">Not available in this version yet</string>
+    <string name="remote_privacy">Sign-ins are stored encrypted on this phone and are only sent to the place they belong to.</string>
+    <string name="remote_options">Options for %1$s</string>
+    <string name="remote_edit">Edit</string>
+    <string name="remote_remove">Remove</string>
+    <string name="remote_remove_title">Remove %1$s?</string>
+    <string name="remote_remove_body">VaultX forgets the address and the sign-in. The files there stay as they are.</string>
+    <string name="remote_sign_in_again">Sign in again</string>
+
+    <string name="remote_nearby">On this Wi-Fi</string>
+    <string name="remote_nearby_busy">Looking for computers…</string>
+    <string name="remote_nearby_none">No computers with shared folders found. Check that sharing is turned on there and that both are on the same Wi-Fi, or type the address.</string>
+    <string name="remote_nearby_again">Look again</string>
+    <string name="remote_address">Address</string>
+    <string name="remote_address_smb_hint">For example 192.168.1.5 or \\\\PC\\Photos</string>
+    <string name="remote_address_ftp_hint">For example 192.168.1.5 or ftp.example.com:2121</string>
+    <string name="remote_address_bad">Check the address.</string>
+    <string name="remote_guest">Connect without a password</string>
+    <string name="remote_user">User name</string>
+    <string name="remote_user_missing">Enter the user name.</string>
+    <string name="remote_password">Password</string>
+    <string name="remote_password_kept">Leave empty to keep the saved one.</string>
+    <string name="remote_password_show">Show password</string>
+    <string name="remote_password_hide">Hide password</string>
+    <string name="remote_encrypt">Encrypt the connection (FTPS)</string>
+    <string name="remote_encrypt_on">Protects your password and files on the way.</string>
+    <string name="remote_encrypt_off">Others on the network could read your password and files. Only use this at home.</string>
+    <string name="remote_name">Name in VaultX (optional)</string>
+    <string name="remote_connect">Connect</string>
+    <string name="remote_connecting">Connecting…</string>
+    <string name="remote_cert_title">Is this your server?</string>
+    <string name="remote_cert_body">%1$s identifies itself with a certificate that nobody else vouches for. That is normal for a server at home. If you can, compare this fingerprint with the one the server shows:</string>
+    <string name="remote_cert_trust">Trust this server</string>
+
+    <string name="remote_no_shares">No shared folders</string>
+    <string name="remote_no_shares_body">This computer shares nothing with this user.</string>
+    <string name="remote_copy_phone">Copy to phone</string>
+    <string name="remote_delete_bin">They go to the bin of %1$s, where you can still restore them.</string>
+    <string name="remote_delete_forever">They are deleted from the server right away. You can’t undo this.</string>
+    <plurals name="remote_delete_title">
+        <item quantity="one">Delete %1$d item?</item>
+        <item quantity="other">Delete %1$d items?</item>
+    </plurals>
+    <plurals name="done_cloud_bin"><item quantity="one">%1$d item moved to the cloud’s bin</item><item quantity="other">%1$d items moved to the cloud’s bin</item></plurals>
+    <string name="job_download">Copying to the phone</string>
+    <string name="job_upload">Copying to the server</string>
+    <string name="remote_not_finished">The sign-in was not finished.</string>
+    <string name="remote_refresh">Refresh</string>
+    <string name="try_again">Try again</string>
+
+    <string name="remote_failed_title">Can’t connect</string>
+    <string name="remote_offline">This phone is offline.</string>
+    <string name="remote_unknown_host">There is no server with this address. Check the spelling, or use its number, like 192.168.1.5.</string>
+    <string name="remote_unreachable">The server doesn’t answer. Check that it is on and that this phone is on the same network.</string>
+    <string name="remote_timeout">The server took too long to answer.</string>
+    <string name="remote_bad_login">The user name or password is wrong.</string>
+    <string name="remote_signed_out">The sign-in has run out.</string>
+    <string name="remote_not_set_up">This version of VaultX is not registered for this service yet.</string>
+    <string name="remote_no_encryption">The server doesn’t offer a secure connection that works here. On a network you trust, you can turn encryption off.</string>
+    <string name="remote_certificate">The server’s certificate has changed or isn’t trusted. Edit the connection to check it.</string>
+    <string name="remote_no_permission">This user isn’t allowed to do that.</string>
+    <string name="remote_refused">The server refused. It may no longer be there, or this user isn’t allowed to do that.</string>
+    <string name="remote_taken">That name is already used there.</string>
+    <string name="remote_no_space">There isn’t enough free space.</string>
+    <string name="remote_too_many">The service is busy. Try again in a few minutes.</string>
+    <string name="remote_other">Something went wrong on the way to the server.</string>
+    <string name="remote_smb_share_needed">This computer doesn’t list its shared folders. Add the folder’s name to the address, like 192.168.1.5/Photos.</string>
 </resources>

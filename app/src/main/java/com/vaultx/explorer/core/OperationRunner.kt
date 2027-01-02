@@ -1,5 +1,6 @@
 package com.vaultx.explorer.core
 
+import com.vaultx.explorer.core.remote.RemoteProblem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +37,7 @@ class TrashRepository(
 enum class JobKind(val countsBytes: Boolean) {
     COPY(true), MOVE(true), DELETE(false), RESTORE(false), DELETE_FOREVER(false),
     COMPRESS(true), EXTRACT(true), VAULT_ADD(true), VAULT_TAKE_OUT(true), VAULT_DELETE(false),
+    DOWNLOAD(true), UPLOAD(true), REMOTE_DELETE(false),
 }
 
 enum class ZipProblem { WRONG_PASSWORD, NO_SPACE, OTHER }
@@ -52,6 +54,12 @@ sealed interface Outcome {
     data class ZipFailed(val extracting: Boolean, val problem: ZipProblem) : Outcome
     data class AddedToVault(val count: Int, val failed: Int, val noSpace: Boolean) : Outcome
     data class TakenOutOfVault(val files: List<File>, val failed: Int, val noSpace: Boolean) : Outcome
+    data class Downloaded(val files: List<File>, val failed: Int, val problem: RemoteProblem?) : Outcome
+    /** [kept] originals should have moved to the trash bin after the upload, and could not. */
+    data class Uploaded(val move: Boolean, val count: Int, val failed: Int, val problem: RemoteProblem?, val kept: Int = 0) : Outcome
+    data class RemoteDeleted(val count: Int, val failed: Int, val problem: RemoteProblem?, val toBin: Boolean) : Outcome
+    /** A copy of a file on a server, for another app to show. */
+    data class ReadyToOpen(val copy: File) : Outcome
     data object Cancelled : Outcome
 }
 
@@ -181,6 +189,9 @@ class OperationRunner(
         }
         Outcome.ZipFailed(extracting, problem)
     }
+
+    /** For jobs that are put together elsewhere. [work] calls its argument often, because that is where a cancel gets through. */
+    fun run(kind: JobKind, work: ((TransferProgress) -> Unit) -> Outcome): Boolean = start(kind, work)
 
     fun cancel() {
         cancelRequested = true
