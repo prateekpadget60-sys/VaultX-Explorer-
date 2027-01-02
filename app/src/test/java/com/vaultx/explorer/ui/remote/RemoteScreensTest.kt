@@ -96,7 +96,7 @@ class RemoteScreensTest {
         type("Address", "127.0.0.1:$port")
         type("User name", "me")
         type("Password", "secret")
-        type("Name in VaultX (optional)", "Home server")
+        type("Name in FilePitara (optional)", "Home server")
         val connect = hasText("Connect") and hasClickAction()
         compose.onNode(connect).performScrollTo().performClick()
         // Encryption is on until the user decides otherwise.

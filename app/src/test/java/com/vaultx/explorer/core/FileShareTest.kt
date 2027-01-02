@@ -90,7 +90,7 @@ class FileShareTest {
             val reply = send("GET $path HTTP/1.1")
             assertEquals(path, 401, reply.status); assertEquals(path, 0, reply.body.size)
         }
-        assertEquals(401, send("GET /api/home HTTP/1.1", listOf("Cookie: vaultx=")).status)
+        assertEquals(401, send("GET /api/home HTTP/1.1", listOf("Cookie: filepitara=")).status)
         assertEquals(200, send("GET / HTTP/1.1").status)
     }
 

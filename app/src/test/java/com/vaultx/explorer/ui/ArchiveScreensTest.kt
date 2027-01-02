@@ -110,7 +110,7 @@ class ArchiveScreensTest {
         openArchive(); shot("start")
         tap("Archive automatically"); waitFor("Choose at least one folder first.")
         tap("Download"); waitFor("in 2 files older than 6 months")
-        tap("Archive automatically"); waitFor("VaultX archives 2 files"); shot("confirm")
+        tap("Archive automatically"); waitFor("FilePitara archives 2 files"); shot("confirm")
         assertEquals(0, jobs); assertTrue(File(phone, "Download/ticket.pdf").exists())
         tap("Turn on"); waitFor("2 files archived"); shot("on")
         assertEquals(1, jobs)

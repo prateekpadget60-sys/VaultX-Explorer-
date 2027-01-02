@@ -28,7 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Starts a sign-in. [busy] is true while VaultX itself is working on it. */
+/** Starts a sign-in. [busy] is true while FilePitara itself is working on it. */
 internal class CloudSignIn(val busy: Boolean, val start: (kind: RemoteKind, connectionId: String?) -> Unit)
 
 /** [onDone] gets the id of the connection that was added or renewed. */

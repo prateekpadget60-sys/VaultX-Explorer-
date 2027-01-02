@@ -108,7 +108,7 @@ class GoogleDrive(tokens: TokenSource, private val server: String = "https://www
 
     override fun rename(folder: String, item: RemoteItem, name: String) {
         if (list(folder).any { it.ref != item.ref && it.name.equals(name, ignoreCase = true) }) throw RemoteException(RemoteProblem.TAKEN)
-        // The extension of a Google Doc is only shown by VaultX.
+        // The extension of a Google Doc is only shown by FilePitara.
         val extension = item.exportAs?.let { type -> EXPORTS.values.first { it.second == type }.first }
         change(item, "name", JsonPrimitive(if (extension == null) name else name.removeSuffix(".$extension")))
     }

@@ -1,11 +1,15 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- A folder with a vault dial -->
+    <!-- A pitara: a chest with a round lid. Its lock is the storage dial. -->
     <path android:fillColor="#FFFFFF"
-        android:pathData="M31,38 a4,4 0 0 1 4,-4 h13 l6,6 h19 a4,4 0 0 1 4,4 v27 a4,4 0 0 1 -4,4 h-38 a4,4 0 0 1 -4,-4 z" />
-    <path android:strokeColor="#10372E" android:strokeWidth="3.5"
-        android:pathData="M54,49 a8.5,8.5 0 1 1 -0.01,0 z" />
-    <path android:strokeColor="#10372E" android:strokeWidth="3.5" android:strokeLineCap="round"
-        android:pathData="M54,57.5 L59.5,52" />
+        android:pathData="M31,51 v-3 a14,14 0 0 1 14,-14 h18 a14,14 0 0 1 14,14 v3 z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M31,54.5 h46 v15.5 a4,4 0 0 1 -4,4 h-38 a4,4 0 0 1 -4,-4 z" />
+    <path android:fillColor="#10372E"
+        android:pathData="M54,43 a11,11 0 1 1 -0.01,0 z" />
+    <path android:strokeColor="#6FDCB9" android:strokeWidth="3"
+        android:pathData="M54,47 a7,7 0 1 1 -0.01,0 z" />
+    <path android:strokeColor="#6FDCB9" android:strokeWidth="3" android:strokeLineCap="round"
+        android:pathData="M54,54 L58.2,49.8" />
 </vector>

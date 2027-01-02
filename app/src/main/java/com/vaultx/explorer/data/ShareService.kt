@@ -32,13 +32,13 @@ class ShareService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val share get() = (application as VaultXApp).container.share
     private val awake by lazy {
-        getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "vaultx:share").apply { setReferenceCounted(false) }
+        getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "filepitara:share").apply { setReferenceCounted(false) }
     }
 
     // The replacement for this mode only works while the screen is on.
     @Suppress("DEPRECATION")
     private val fastWifi by lazy {
-        getSystemService(WifiManager::class.java).createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "vaultx:share").apply { setReferenceCounted(false) }
+        getSystemService(WifiManager::class.java).createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "filepitara:share").apply { setReferenceCounted(false) }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

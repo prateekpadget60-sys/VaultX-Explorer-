@@ -9,14 +9,17 @@ import java.io.IOException
 import java.io.InputStream
 import java.util.UUID
 
-/** An ordinary, visible folder, so archived files can be reached from a computer or after VaultX is uninstalled. */
-const val ARCHIVE_FOLDER = "VaultX Archive"
+/** An ordinary, visible folder, so archived files can be reached from a computer or after FilePitara is uninstalled. */
+const val ARCHIVE_FOLDER = "FilePitara Archive"
 
 /** The part of a memory card's archive that holds files from the phone. */
 private const val FROM_PHONE = "From phone"
 
-/** Marks what VaultX compressed. The user's own zip files are archived too, and must come back as zip files. */
-private const val PACKED = ".vaultx.zip"
+/** Marks what FilePitara compressed. The user's own zip files are archived too, and must come back as zip files. */
+private const val PACKED = ".filepitara.zip"
+
+/** From before the app was called FilePitara. */
+private const val OLD_PACKED = ".vaultx.zip"
 
 /** Files that reached the phone this recently stay. A copied or downloaded file can carry a date from years ago. */
 const val ARRIVAL_DAYS = 7
@@ -129,7 +132,7 @@ class Archive(
 
     private fun entryOf(item: FileItem, root: File, roots: List<File>): ArchivedFile {
         val path = item.file.relativeTo(File(root, ARCHIVE_FOLDER)).path
-        val plain = path.removeSuffix(PACKED)
+        val plain = path.removeSuffix(PACKED).removeSuffix(OLD_PACKED)
         val fromPhone = root != roots.first() && plain.startsWith("$FROM_PHONE/")
         val original = if (fromPhone) File(roots.first(), plain.removePrefix("$FROM_PHONE/")) else File(root, plain)
         return ArchivedFile(item.file, original, item.size, item.modifiedAt, packed = path != plain)

@@ -7,7 +7,7 @@ import com.vaultx.explorer.MainActivity
 import com.vaultx.explorer.R
 import com.vaultx.explorer.VaultXApp
 
-/** Takes the answer of the sign-in page and brings VaultX back to the front. It shows nothing itself. */
+/** Takes the answer of the sign-in page and brings FilePitara back to the front. It shows nothing itself. */
 class SignInActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

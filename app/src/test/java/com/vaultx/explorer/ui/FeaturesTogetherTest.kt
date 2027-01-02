@@ -139,7 +139,7 @@ class FeaturesTogetherTest {
 
     @Test fun `search finds an archived file and opens it as the file it was`() {
         val stored = container.archive.files.store(old("Documents/yearly report.txt"), ArchivePlan())
-        assertTrue(stored.name.endsWith(".vaultx.zip"))
+        assertTrue(stored.name.endsWith(".filepitara.zip"))
         compose.setContent { VaultXRoot(container) }
         waitUntil { count("Search all files") > 0 }
         compose.onNodeWithText("Search all files", substring = true).performClick()
@@ -168,5 +168,27 @@ class FeaturesTogetherTest {
         openFromHome("Auto-archive", "Archived files")
         openFromHome("Duplicate files", "uplicate")
         openFromHome("Trash bin", "empty")
+    }
+
+    @Test fun `settings lead to the privacy policy and every licence`() {
+        compose.setContent { VaultXRoot(container) }
+        waitUntil { count("Phone storage") > 0 }
+        picture("home")
+        compose.onNodeWithContentDescription("Settings").performClick()
+        waitUntil { count("Show hidden files") > 0 }
+        picture("settings")
+        compose.onNodeWithText("Show hidden files").performClick()
+        waitUntil { container.settings.browse.value.showHidden }
+        compose.onNodeWithText("Privacy policy").performClick()
+        waitUntil { count("In short") > 0 }
+        picture("privacy")
+        compose.onNodeWithContentDescription("Back").performClick()
+        waitUntil { count("Open-source licences") > 0 }
+        compose.onNodeWithText("Open-source licences").performClick()
+        waitUntil { count("Bouncy Castle") > 0 }
+        picture("licences")
+        for (it in LICENSED) assertTrue(it.name, context.assets.open("licenses/${it.file}.txt").use { text -> text.read() } >= 0)
+        compose.onNodeWithText("dcerpc").performClick()
+        waitUntil { count("Rapid7") > 0 }
     }
 }

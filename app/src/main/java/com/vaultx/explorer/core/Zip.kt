@@ -28,7 +28,7 @@ private val NOT_COMPRESSED = setOf("bmp", "wav", "tar", "svg", "dng")
 internal fun alreadyCompressed(name: String) =
     FileCategory.of(name) in COMPRESSED && name.substringAfterLast('.').lowercase() !in NOT_COMPRESSED
 
-/** Reads the list of contents. Throws an IOException if this is not a zip file VaultX can read. */
+/** Reads the list of contents. Throws an IOException if this is not a zip file FilePitara can read. */
 fun readZip(file: File): ZipSummary = damagedMeansIOException {
     ZipFile(file).use { zip ->
         val files = zip.fileHeaders.filterNot { it.isDirectory }

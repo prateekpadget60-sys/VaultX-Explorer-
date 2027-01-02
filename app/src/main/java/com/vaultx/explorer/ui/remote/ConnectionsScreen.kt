@@ -31,7 +31,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -120,17 +119,16 @@ fun ConnectionsScreen(
             }
             SectionTitle(stringResource(R.string.remote_add))
             Column(Modifier.padding(horizontal = 12.dp).appear(1), RowGap) {
-                AddOrder.forEachIndexed { index, kind ->
-                    val available = container.remote.isAvailable(kind)
+                val kinds = AddOrder.filter(container.remote::isAvailable)
+                kinds.forEachIndexed { index, kind ->
                     PlaceRow(
                         kind,
                         stringResource(kind.label),
-                        stringResource(if (available) kind.about else R.string.remote_not_yet),
-                        Place(index, AddOrder.size),
-                        enabled = available,
+                        stringResource(kind.about),
+                        Place(index, kinds.size),
                         onClick = { if (kind.isCloud) signIn.start(kind, null) else onForm(kind, null) },
                     ) {
-                        if (available) Glyph(R.drawable.ic_chevron_right, Modifier.padding(end = 4.dp).size(20.dp), MaterialTheme.colorScheme.outline)
+                        Glyph(R.drawable.ic_chevron_right, Modifier.padding(end = 4.dp).size(20.dp), MaterialTheme.colorScheme.outline)
                     }
                 }
             }
@@ -161,7 +159,6 @@ private fun PlaceRow(
     title: String,
     detail: String,
     place: Place,
-    enabled: Boolean = true,
     onClick: () -> Unit,
     trailing: @Composable () -> Unit,
 ) {
@@ -170,18 +167,18 @@ private fun PlaceRow(
             .fillMaxWidth()
             .clip(rowShape(place))
             .background(rowColor(selected = false))
-            .clickable(enabled, onClick = onClick)
+            .clickable(onClick = onClick)
             .heightIn(min = 68.dp)
             .padding(start = 12.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        KindTile(kind, modifier = Modifier.alpha(if (enabled) 1f else 0.5f))
+        KindTile(kind)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 title,
                 style = MaterialTheme.typography.titleSmall,
-                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

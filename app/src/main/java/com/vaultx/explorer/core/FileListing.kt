@@ -6,7 +6,7 @@ import java.nio.file.Files
 import java.nio.file.attribute.BasicFileAttributes
 
 /** Hidden folder at the top of each storage volume that holds deleted files. */
-const val TRASH_FOLDER = ".VaultXTrash"
+const val TRASH_FOLDER = ".FilePitaraTrash"
 
 data class FileItem(
     val file: File,

@@ -187,7 +187,7 @@ private class RemoteModel(private val container: AppContainer, private val id: S
             Listing(ref, storage.list(ref), storage.canWrite(ref), storage.hasBin)
         }.also { last = it }
     } catch (e: RemoteException) {
-        // Returning to VaultX with the Wi-Fi still waking up should not wipe the list.
+        // Returning to FilePitara with the Wi-Fi still waking up should not wipe the list.
         last?.takeIf { e.problem == RemoteProblem.OFFLINE } ?: e.problem
     }
 

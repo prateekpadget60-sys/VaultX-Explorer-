@@ -180,6 +180,7 @@ class ArchiveJob : JobService() {
     private val archive get() = (application as VaultXApp).container.archive
 
     override fun onStartJob(params: JobParameters): Boolean {
+        (application as VaultXApp).container.openStorage()
         val started = archive.runDaily()
         if (!started) {
             jobFinished(params, true)

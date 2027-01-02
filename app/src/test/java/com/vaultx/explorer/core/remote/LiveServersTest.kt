@@ -49,12 +49,16 @@ class LiveServersTest {
 
     @Test fun `the same with the TLS library of Android`() {
         val android = Conscrypt.newProvider()
+        // Robolectric leaves one of the same name behind in this process, and then a second is not accepted.
+        val before = Security.getProvider(android.name)
+        Security.removeProvider(android.name)
         Security.insertProviderAt(android, 1)
         try {
             assertEquals(android, SSLContext.getInstance("TLS").provider)
             strictServer()
         } finally {
             Security.removeProvider(android.name)
+            if (before != null) Security.addProvider(before)
         }
     }
 

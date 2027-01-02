@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 /**
  * Keeps the app awake while the OperationRunner works on a long job.
  *
- * From Android 13 the notification shows only if the user allows notifications. VaultX will ask when it gets the
+ * From Android 13 the notification shows only if the user allows notifications. FilePitara will ask when it gets the
  * weekly cleanup reminder. The service works either way, and progress always shows inside the app.
  */
 @SuppressLint("NotificationPermission")

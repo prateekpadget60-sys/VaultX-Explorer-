@@ -255,7 +255,7 @@ class FileShare(
         private const val SEARCH_LIMIT = 500
         private const val MAX_GUESTS = 10
         private const val MEDIA_FRESH_MILLIS = 30_000L
-        private const val COOKIE = "vaultx"
+        private const val COOKIE = "filepitara"
 
         private const val PAGE_POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; " +
             "media-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"

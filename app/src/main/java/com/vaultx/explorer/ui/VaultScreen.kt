@@ -213,7 +213,7 @@ private fun UnlockedVault(container: AppContainer, actions: FileActions, onBack:
     ) { shown[0]?.let { (list, first) -> PhotoViewer(list, first) { viewing = null } } }
 }
 
-/** Shows photos inside VaultX, so that no gallery app gets to see them. */
+/** Shows photos inside FilePitara, so that no gallery app gets to see them. */
 @Composable
 private fun PhotoViewer(photos: List<FileItem>, start: Int, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
