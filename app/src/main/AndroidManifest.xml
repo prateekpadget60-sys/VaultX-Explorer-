@@ -9,8 +9,25 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
+    <!--
+        For the servers and cloud storage that the user adds, and to show files to a PC or TV. INTERNET is Android's name for
+        any network use. From targetSdk 37 on, ACCESS_LOCAL_NETWORK has to be asked for as well.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Goes on showing files to a PC or TV while the screen is off. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Keeps the daily archive run scheduled after the phone restarts. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <!-- Unlocks the private vault. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
 
     <!-- The social apps in core/SocialFolders.kt. Android hides installed apps that are not listed. -->
     <queries>
@@ -34,7 +51,7 @@
         android:name=".VaultXApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
-            android:fullBackupContent="false"
+        android:fullBackupContent="false"
         android:hasFragileUserData="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -53,10 +70,35 @@
             </intent-filter>
         </activity>
 
+        <!-- The browser comes back here after signing in to Microsoft. -->
+        <activity
+            android:name=".data.remote.SignInActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.vaultx.explorer" android:host="onedrive" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".data.TransferService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <service
+            android:name=".data.ShareService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
+        <service
+            android:name=".data.ArchiveJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

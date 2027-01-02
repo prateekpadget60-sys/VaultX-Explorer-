@@ -5,6 +5,8 @@ import com.vaultx.explorer.R
 import com.vaultx.explorer.core.FailureReason
 import com.vaultx.explorer.core.Outcome
 import com.vaultx.explorer.core.ZipProblem
+import com.vaultx.explorer.core.remote.RemoteProblem
+import com.vaultx.explorer.ui.remote.message
 
 /** One or two sentences about how a job ended. Failures are always mentioned. */
 fun outcomeMessage(context: Context, outcome: Outcome): String {
@@ -14,6 +16,9 @@ fun outcomeMessage(context: Context, outcome: Outcome): String {
         if (failed > 0) plural(failedId, failed) else null,
         if (failed > 0 && why != null) context.getString(why) else null,
     ).joinToString(" ").ifEmpty { context.getString(R.string.nothing_changed) }
+
+    fun remoteMessage(doneId: Int, done: Int, failedId: Int, failed: Int, problem: RemoteProblem?) =
+        message(doneId, done, failedId, failed, problem?.takeIf { it != RemoteProblem.OTHER }?.message)
 
     return when (outcome) {
         Outcome.Cancelled -> context.getString(R.string.cancelled)
@@ -51,6 +56,23 @@ fun outcomeMessage(context: Context, outcome: Outcome): String {
             val place = outcome.files.map { it.parentFile?.name }.distinct().singleOrNull()
             message(R.plurals.done_move, outcome.files.size, R.plurals.failed_move, outcome.failed, R.string.why_space.takeIf { outcome.noSpace }) +
                 if (place != null && outcome.failed == 0) ". " + context.getString(R.string.vault_back_in, place) else ""
+        }
+        is Outcome.Downloaded -> remoteMessage(R.plurals.done_copy, outcome.files.size, R.plurals.failed_copy, outcome.failed, outcome.problem)
+        is Outcome.Uploaded -> remoteMessage(
+            if (outcome.move) R.plurals.done_move else R.plurals.done_copy, outcome.count,
+            if (outcome.move) R.plurals.failed_move else R.plurals.failed_copy, outcome.failed, outcome.problem,
+        ) + if (outcome.kept > 0) " " + context.getString(R.string.why_not_removed) else ""
+        is Outcome.RemoteDeleted -> remoteMessage(
+            if (outcome.toBin) R.plurals.done_cloud_bin else R.plurals.done_forever, outcome.count,
+            R.plurals.failed_trash, outcome.failed, outcome.problem,
+        )
+        is Outcome.ReadyToOpen -> ""
+        is Outcome.Archived -> {
+            val run = outcome.run
+            when {
+                run.stored.isEmpty() && run.failed == 0 -> context.getString(if (run.stopped) R.string.cancelled else R.string.archive_none_old)
+                else -> message(R.plurals.done_archive, run.stored.size, R.plurals.failed_archive, run.failed, R.string.why_space.takeIf { run.noSpace })
+            }
         }
         is Outcome.DeletedForever -> message(R.plurals.done_forever, outcome.count, R.plurals.failed_trash, outcome.failed)
     }

@@ -189,7 +189,7 @@ private fun UnlockedVault(container: AppContainer, actions: FileActions, onBack:
                 items,
                 grid = false,
                 selection,
-                onOpen = { if (it.isViewable) viewing = it else actions.openFromVault(it) },
+                onOpen = { if (it.isViewable) viewing = it else actions.openReadOnly(it.file) },
                 Modifier.padding(padding),
                 header = {
                     SummaryCard(

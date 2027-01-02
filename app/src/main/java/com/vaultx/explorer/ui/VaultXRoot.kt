@@ -69,6 +69,8 @@ import com.vaultx.explorer.core.SOCIAL_APPS
 import com.vaultx.explorer.data.AppContainer
 import com.vaultx.explorer.data.label
 import com.vaultx.explorer.data.progressText
+import com.vaultx.explorer.ui.remote.Crumb
+import com.vaultx.explorer.ui.remote.remoteScreens
 import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -83,6 +85,14 @@ import kotlinx.serialization.Serializable
 @Serializable data object TrashRoute
 @Serializable data object VaultRoute
 @Serializable data object DuplicatesRoute
+@Serializable data object ConnectionsRoute
+/** [id] is the connection to change, or null to add one. */
+@Serializable data class ConnectionFormRoute(val kind: String, val id: String? = null)
+/** [trail] is a list of [Crumb], from the first folder below the root to the one shown. */
+@Serializable data class RemoteRoute(val id: String, val trail: String = "[]")
+@Serializable data object ShareRoute
+@Serializable data object ArchiveRoute
+@Serializable data object ArchivedFilesRoute
 
 @Composable
 fun VaultXRoot(container: AppContainer) {
@@ -96,7 +106,10 @@ fun VaultXRoot(container: AppContainer) {
                 onPauseOrDispose {}
             }
             if (allowed) {
-                LaunchedEffect(Unit) { container.purgeTrash() }
+                LaunchedEffect(Unit) {
+                    container.purgeTrash()
+                    container.archive.catchUp()
+                }
                 Explorer(container)
             } else {
                 AccessScreen()
@@ -154,21 +167,31 @@ private fun Explorer(container: AppContainer) {
     val showLabel = stringResource(R.string.show)
     LaunchedEffect(Unit) {
         container.runner.outcomes.collect { outcome ->
+            if (outcome is Outcome.ReadyToOpen) {
+                actions.openReadOnly(outcome.copy)
+                return@collect
+            }
             launch {
                 snackbars.currentSnackbarData?.dismiss()
                 val undo = (outcome as? Outcome.Trashed)?.entries.orEmpty()
+                val archived = (outcome as? Outcome.Archived)?.run?.stored.orEmpty()
                 val place = when (outcome) {
                     is Outcome.Compressed -> outcome.zip.parentFile
+                    is Outcome.Downloaded -> outcome.files.firstOrNull()?.parentFile
                     is Outcome.Extracted -> outcome.result.takeIf { it.isDirectory } ?: outcome.result.parentFile
                     else -> null
                 }
                 val result = snackbars.showSnackbar(
                     outcomeMessage(context, outcome),
-                    actionLabel = if (undo.isNotEmpty()) undoLabel else if (place != null) showLabel else null,
+                    actionLabel = if (undo.isNotEmpty() || archived.isNotEmpty()) undoLabel else if (place != null) showLabel else null,
                     duration = SnackbarDuration.Long,
                 )
                 if (result == SnackbarResult.ActionPerformed) {
-                    if (place != null) nav.openFolder(place) else actions.restore(undo)
+                    when {
+                        place != null -> nav.openFolder(place)
+                        archived.isNotEmpty() -> actions.undoArchive(archived)
+                        else -> actions.restore(undo)
+                    }
                 }
             }
         }
@@ -268,8 +291,11 @@ private fun Screens(nav: NavHostController, container: AppContainer, actions: Fi
                 onSocial = { nav.navigate(SocialRoute(it.id)) },
                 onCategory = { nav.navigate(CategoryRoute(it.name)) },
                 onVolume = { nav.openFolder(it.root) },
+                onRemote = { nav.navigate(ConnectionsRoute) },
                 onVault = { nav.navigate(VaultRoute) },
                 onDuplicates = { nav.navigate(DuplicatesRoute) },
+                onArchive = { nav.navigate(ArchiveRoute) },
+                onShare = { nav.navigate(ShareRoute) },
                 onTrash = { nav.navigate(TrashRoute) },
                 onSearch = { nav.navigate(SearchRoute()) },
             )
@@ -308,7 +334,11 @@ private fun NavGraphBuilder.screens(nav: NavHostController, container: AppContai
     screen<TrashRoute> { TrashScreen(container, actions, back) }
     screen<VaultRoute> { VaultScreen(container, actions, back) }
     screen<DuplicatesRoute> { DuplicatesScreen(container, actions, back) }
+    remoteScreens(nav, container, actions, back, pickDestination)
+    screen<ShareRoute> { ShareScreen(container.share, back) }
+    screen<ArchiveRoute> { ArchiveScreen(container, actions, { nav.navigate(ArchivedFilesRoute) }, back) }
+    screen<ArchivedFilesRoute> { ArchivedFilesScreen(container, actions, back) }
 }
 
-private inline fun <reified T : Any> NavGraphBuilder.screen(crossinline content: @Composable (NavBackStackEntry) -> Unit) =
+internal inline fun <reified T : Any> NavGraphBuilder.screen(crossinline content: @Composable (NavBackStackEntry) -> Unit) =
     composable<T> { entry -> CompositionLocalProvider(LocalScreen provides this) { MovingScreen { content(entry) } } }

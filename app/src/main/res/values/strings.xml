@@ -4,7 +4,7 @@
 
     <string name="access_title">Let VaultX see your files</string>
     <string name="access_body">VaultX needs access to all files to show your folders, move files and keep deleted files in its trash bin.</string>
-    <string name="access_privacy">It works on this phone only. VaultX has no internet access, so your files stay here.</string>
+    <string name="access_privacy">VaultX has no account and no ads, and never uploads your files by itself. They stay on this phone unless you share them or copy them to a place you add.</string>
     <string name="access_steps">On the next screen, turn on “Allow access to manage all files”, then come back.</string>
     <string name="access_button">Open file access setting</string>
 
@@ -16,6 +16,8 @@
     <string name="clear">Clear</string>
 
     <string name="social_title">Social media</string>
+    <string name="home_connect">Connect</string>
+    <string name="home_tools">Tools</string>
     <string name="social_none">WhatsApp, Instagram, Telegram and similar apps appear here once they are installed.</string>
     <string name="social_whatsapp">WhatsApp</string>
     <string name="social_whatsapp_business">WhatsApp Business</string>
@@ -83,14 +85,50 @@
 
     <string name="search_hint">Search in %1$s</string>
     <string name="search_hint_all">Search all files</string>
-    <string name="search_start">Type part of a file or folder name.</string>
     <string name="search_none">Nothing called “%1$s”</string>
     <string name="search_busy">Searching…</string>
     <plurals name="search_found">
-        <item quantity="one">%1$d result</item>
-        <item quantity="other">%1$d results</item>
+        <item quantity="one">%1$s result</item>
+        <item quantity="other">%1$s results</item>
     </plurals>
-    <string name="search_limit">Showing the first %1$d results. Type more of the name to narrow them down.</string>
+    <string name="search_busy_found">Searching… %1$s so far</string>
+    <string name="search_limit">Showing the first %1$s of %2$s results</string>
+    <string name="search_none_filtered">No files match these filters</string>
+    <string name="search_none_body">Try fewer letters, or check the spelling.</string>
+    <string name="search_none_filters_on">Filters are on, so some files are left out.</string>
+    <string name="search_none_scope">This search only looked in %1$s.</string>
+    <string name="search_clear_filters">Clear filters</string>
+    <string name="search_everywhere">Search all files</string>
+    <string name="search_only_in">Only in %1$s</string>
+    <string name="search_recent">Recent searches</string>
+    <string name="search_recent_clear">Clear all</string>
+    <string name="search_recent_remove">Remove “%1$s” from recent searches</string>
+    <string name="search_quick">Find without typing</string>
+    <string name="search_quick_week">Changed in the last 7 days</string>
+    <string name="search_quick_large">Files over 100 MB</string>
+    <string name="search_quick_apps">App install files (APK)</string>
+    <string name="search_show_folder">Show %1$s in its folder</string>
+    <string name="search_sort_best">Best match</string>
+    <string name="search_sort_newest">Newest first</string>
+    <string name="search_sort_largest">Largest first</string>
+    <string name="filter_type">Type</string>
+    <string name="filter_date">Date</string>
+    <string name="filter_size">Size</string>
+    <string name="filter_any_type">Any type</string>
+    <string name="filter_any_date">Any date</string>
+    <string name="filter_any_size">Any size</string>
+    <string name="kind_app">Apps (APK)</string>
+    <string name="kind_archive">Zip files</string>
+    <string name="kind_folder">Folders</string>
+    <string name="age_today">Today</string>
+    <string name="age_week">Last 7 days</string>
+    <string name="age_month">Last 30 days</string>
+    <string name="age_year">Last 12 months</string>
+    <string name="age_older">Over a year ago</string>
+    <string name="size_small">Under 1 MB</string>
+    <string name="size_medium">1 to 100 MB</string>
+    <string name="size_large">Over 100 MB</string>
+    <string name="size_huge">Over 1 GB</string>
 
     <plurals name="selected">
         <item quantity="one">%1$d selected</item>
@@ -261,4 +299,171 @@
     <string name="duplicates_delete">Delete %1$s</string>
     <string name="duplicates_keep_one">One copy of each file has to stay.</string>
     <string name="duplicates_changed">These files have changed since the scan, so nothing was deleted.</string>
+
+    <string name="remote_title">Network and cloud</string>
+    <string name="remote_home">Shared folders, FTP, Google Drive, OneDrive</string>
+    <string name="remote_home_no_cloud">Shared folders on your PC, FTP servers</string>
+    <string name="remote_yours">Your places</string>
+    <string name="remote_add">Add a place</string>
+    <string name="remote_smb">Shared folder</string>
+    <string name="remote_smb_about">A computer or NAS on your network (SMB)</string>
+    <string name="remote_ftp">FTP server</string>
+    <string name="remote_ftp_about">With or without encryption (FTPS)</string>
+    <string name="remote_google">Google Drive</string>
+    <string name="remote_google_about">Sign in with your Google account</string>
+    <string name="remote_onedrive">OneDrive</string>
+    <string name="remote_onedrive_about">Sign in with your Microsoft account</string>
+    <string name="remote_not_yet">Not available in this version yet</string>
+    <string name="remote_privacy">Sign-ins are stored encrypted on this phone and are only sent to the place they belong to.</string>
+    <string name="remote_options">Options for %1$s</string>
+    <string name="remote_edit">Edit</string>
+    <string name="remote_remove">Remove</string>
+    <string name="remote_remove_title">Remove %1$s?</string>
+    <string name="remote_remove_body">VaultX forgets the address and the sign-in. The files there stay as they are.</string>
+    <string name="remote_sign_in_again">Sign in again</string>
+
+    <string name="remote_nearby">On this Wi-Fi</string>
+    <string name="remote_nearby_busy">Looking for computers…</string>
+    <string name="remote_nearby_none">No computers with shared folders found. Check that sharing is turned on there and that both are on the same Wi-Fi, or type the address.</string>
+    <string name="remote_nearby_again">Look again</string>
+    <string name="remote_address">Address</string>
+    <string name="remote_address_smb_hint">For example 192.168.1.5 or \\\\PC\\Photos</string>
+    <string name="remote_address_ftp_hint">For example 192.168.1.5 or ftp.example.com:2121</string>
+    <string name="remote_address_bad">Check the address.</string>
+    <string name="remote_guest">Connect without a password</string>
+    <string name="remote_user">User name</string>
+    <string name="remote_user_missing">Enter the user name.</string>
+    <string name="remote_password">Password</string>
+    <string name="remote_password_kept">Leave empty to keep the saved one.</string>
+    <string name="remote_password_show">Show password</string>
+    <string name="remote_password_hide">Hide password</string>
+    <string name="remote_encrypt">Encrypt the connection (FTPS)</string>
+    <string name="remote_encrypt_on">Protects your password and files on the way.</string>
+    <string name="remote_encrypt_off">Others on the network could read your password and files. Only use this at home.</string>
+    <string name="remote_name">Name in VaultX (optional)</string>
+    <string name="remote_connect">Connect</string>
+    <string name="remote_connecting">Connecting…</string>
+    <string name="remote_cert_title">Is this your server?</string>
+    <string name="remote_cert_body">%1$s identifies itself with a certificate that nobody else vouches for. That is normal for a server at home. If you can, compare this fingerprint with the one the server shows:</string>
+    <string name="remote_cert_trust">Trust this server</string>
+
+    <string name="remote_no_shares">No shared folders</string>
+    <string name="remote_no_shares_body">This computer shares nothing with this user.</string>
+    <string name="remote_copy_phone">Copy to phone</string>
+    <string name="remote_delete_bin">They go to the bin of %1$s, where you can still restore them.</string>
+    <string name="remote_delete_forever">They are deleted from the server right away. You can’t undo this.</string>
+    <plurals name="remote_delete_title">
+        <item quantity="one">Delete %1$d item?</item>
+        <item quantity="other">Delete %1$d items?</item>
+    </plurals>
+    <plurals name="done_cloud_bin"><item quantity="one">%1$d item moved to the cloud’s bin</item><item quantity="other">%1$d items moved to the cloud’s bin</item></plurals>
+    <string name="job_download">Copying to the phone</string>
+    <string name="job_upload">Copying to the server</string>
+    <string name="remote_not_finished">The sign-in was not finished.</string>
+    <string name="remote_refresh">Refresh</string>
+    <string name="try_again">Try again</string>
+
+    <string name="remote_failed_title">Can’t connect</string>
+    <string name="remote_offline">This phone is offline.</string>
+    <string name="remote_unknown_host">There is no server with this address. Check the spelling, or use its number, like 192.168.1.5.</string>
+    <string name="remote_unreachable">The server doesn’t answer. Check that it is on and that this phone is on the same network.</string>
+    <string name="remote_timeout">The server took too long to answer.</string>
+    <string name="remote_bad_login">The user name or password is wrong.</string>
+    <string name="remote_signed_out">The sign-in has run out.</string>
+    <string name="remote_not_set_up">This version of VaultX is not registered for this service yet.</string>
+    <string name="remote_no_encryption">The server doesn’t offer a secure connection that works here. On a network you trust, you can turn encryption off.</string>
+    <string name="remote_certificate">The server’s certificate has changed or isn’t trusted. Edit the connection to check it.</string>
+    <string name="remote_no_permission">This user isn’t allowed to do that.</string>
+    <string name="remote_refused">The server refused. It may no longer be there, or this user isn’t allowed to do that.</string>
+    <string name="remote_taken">That name is already used there.</string>
+    <string name="remote_no_space">There isn’t enough free space.</string>
+    <string name="remote_too_many">The service is busy. Try again in a few minutes.</string>
+    <string name="remote_other">Something went wrong on the way to the server.</string>
+    <string name="remote_smb_share_needed">This computer doesn’t list its shared folders. Add the folder’s name to the address, like 192.168.1.5/Photos.</string>
+
+    <string name="share_title">View on PC or TV</string>
+    <string name="share_home_off">Open this phone’s files in a browser over Wi-Fi</string>
+    <string name="share_home_on">On, nobody connected yet</string>
+    <plurals name="share_guests">
+        <item quantity="one">%1$d device connected</item>
+        <item quantity="other">%1$d devices connected</item>
+    </plurals>
+    <string name="share_intro_title">Your files on a bigger screen</string>
+    <string name="share_intro_body">Browse, watch and download them in the browser of a PC or TV on the same Wi-Fi. There is nothing to install there.</string>
+    <string name="share_start">Start sharing</string>
+    <string name="share_stop">Stop sharing</string>
+    <string name="share_no_wifi_title">Connect to Wi-Fi first</string>
+    <string name="share_no_wifi_body">The phone and the PC or TV need to be on the same Wi-Fi. This phone’s hotspot works too.</string>
+    <string name="share_open_wifi">Open Wi-Fi settings</string>
+    <string name="share_try_again">Try again</string>
+    <string name="share_ended_wifi">Sharing stopped because this phone left the Wi-Fi.</string>
+    <string name="share_ended_unused">Sharing stopped because nobody used it for 30 minutes.</string>
+    <string name="share_failed">Sharing couldn’t start. Turn Wi-Fi off and on, then try again.</string>
+    <string name="share_limits_title">What the other device can do</string>
+    <string name="share_allowed">Yes:</string>
+    <string name="share_not_allowed">No:</string>
+    <string name="share_limits_can">See and download your files, after entering a code from this phone</string>
+    <string name="share_limits_not">Change or delete anything</string>
+    <string name="share_limits_never">See your private vault, trash bin or hidden files</string>
+    <string name="share_step_address">Type this address in the browser of the PC or TV</string>
+    <string name="share_step_code">Then enter this code</string>
+    <string name="share_code_spoken">Code %1$s</string>
+    <string name="share_waiting">Waiting for the Wi-Fi to come back…</string>
+    <string name="share_connected">Connected devices</string>
+    <string name="share_nobody">Nobody connected yet</string>
+    <string name="share_disconnect">Disconnect %1$s</string>
+    <string name="share_help_title">Page doesn’t open?</string>
+    <string name="share_help_body">Check that both devices are on the same Wi-Fi. Guest and hotel Wi-Fi often keeps devices apart. Type the address in full, with http:// in front. A Google TV or Android TV needs a browser app first.</string>
+    <string name="share_trust">Use this on a Wi-Fi you trust, such as at home. The connection itself is not encrypted.</string>
+    <string name="share_notification">Sharing files over Wi-Fi</string>
+    <string name="channel_share">Sharing over Wi-Fi</string>
+
+    <string name="archive_title">Auto-archive</string>
+    <string name="archive_home">Move old files out of the way</string>
+    <string name="job_archive">Archiving</string>
+    <plurals name="done_archive"><item quantity="one">%1$d file archived</item><item quantity="other">%1$d files archived</item></plurals>
+    <plurals name="failed_archive"><item quantity="one">%1$d file couldn’t be archived.</item><item quantity="other">%1$d files couldn’t be archived.</item></plurals>
+    <string name="archive_none_old">No files are old enough to archive.</string>
+    <string name="archive_open_failed">This file couldn’t be opened from the archive.</string>
+    <string name="archive_pick_title">No folders chosen</string>
+    <string name="archive_pick_body">Choose folders below to see what would be archived. Nothing moves until you say so.</string>
+    <string name="archive_done_title">Nothing to archive</string>
+    <string name="archive_done_body">No files in these folders are older than %1$s, apart from any you restored or that arrived this week.</string>
+    <plurals name="archive_ready"><item quantity="one">in %1$s file older than %2$s</item><item quantity="other">in %1$s files older than %2$s</item></plurals>
+    <string name="archive_now">Archive now</string>
+    <plurals name="archive_last"><item quantity="one">Last run %2$s: %1$d file archived</item><item quantity="other">Last run %2$s: %1$d files archived</item></plurals>
+    <string name="archive_card_missing">The memory card for the archive isn’t in the phone. Files wait where they are until it’s back.</string>
+    <string name="archive_auto">Archive automatically</string>
+    <string name="archive_auto_on">Once a day</string>
+    <string name="archive_auto_off">Off. Files only move when you tap “Archive now”.</string>
+    <string name="archive_turn_on">Turn on</string>
+    <string name="archive_turn_on_title">Archive automatically?</string>
+    <string name="archive_turn_on_body">VaultX archives %1$s now, and then checks these folders once a day. You can restore any file, and nothing is deleted.</string>
+    <string name="archive_turn_on_none">Nothing is old enough yet. VaultX checks these folders once a day. You can restore any file, and nothing is deleted.</string>
+    <string name="archive_pick_first">Choose at least one folder first.</string>
+    <string name="archived_title">Archived files</string>
+    <string name="archived_none">None yet</string>
+    <string name="archive_age">Not changed for</string>
+    <string name="archive_age_note">Files that reached the phone in the last 7 days always stay.</string>
+    <plurals name="archive_months"><item quantity="one">%1$d month</item><item quantity="other">%1$d months</item></plurals>
+    <plurals name="archive_years"><item quantity="one">%1$d year</item><item quantity="other">%1$d years</item></plurals>
+    <string name="archive_folders">Folders</string>
+    <string name="archive_folder_none">Nothing this old</string>
+    <string name="archive_folder_gone">Not there right now</string>
+    <string name="archive_folder_add">Choose another folder</string>
+    <string name="archive_folder_use">Use this folder</string>
+    <string name="archive_folder_up">Up one folder</string>
+    <string name="archive_folder_blocked">This folder can’t be archived as a whole. Open a folder inside it.</string>
+    <string name="archive_folder_empty">No folders in here</string>
+    <string name="archive_chat_note">Chats can’t show a photo or file while it is archived. Restoring it puts it back where the chat looks for it.</string>
+    <string name="archive_place">Where the archive is</string>
+    <string name="archive_place_same">On the same storage as the file</string>
+    <string name="archive_place_same_note">Tidies folders. Frees space only where files compress.</string>
+    <string name="archive_place_card_note">Frees the full size on the phone</string>
+    <string name="archive_compress">Compress to save space</string>
+    <string name="archive_compress_note">Only files that get smaller, such as text and logs. Photos and videos stay as they are.</string>
+    <string name="archived_total">in the archive</string>
+    <string name="archived_note">Any app can also find these in the folder “VaultX Archive”. A restored file stays out of the archive until you change it.</string>
+    <string name="archived_empty_title">Nothing is archived</string>
+    <string name="archived_empty_body">Old files show up here once they are archived, and you can put them back at any time.</string>
 </resources>

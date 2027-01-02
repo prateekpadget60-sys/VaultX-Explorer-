@@ -23,8 +23,12 @@ android {
         applicationId = "com.vaultx.explorer"
         minSdk = 30
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.4.3"
+        versionCode = 9
+        versionName = "0.5.1"
+
+        // Set in gradle.properties once the app is registered with Google and Microsoft. See README.md.
+        buildConfigField("boolean", "GOOGLE_DRIVE", providers.gradleProperty("vaultx.googleDrive").getOrElse("false"))
+        buildConfigField("String", "ONEDRIVE_CLIENT_ID", "\"${providers.gradleProperty("vaultx.oneDriveClientId").getOrElse("")}\"")
     }
 
     signingConfigs {
@@ -45,7 +49,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         // The APK handed to testers: optimised like a release, signed with the test key.
         create("preview") {
@@ -59,12 +63,16 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    // Tables for signatures that the shared folder library never uses.
+    packaging { resources.excludes += "org/bouncycastle/pqc/**" }
 
     testOptions {
         unitTests {
@@ -89,11 +97,19 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(libs.serialization.core)
     implementation(libs.zip4j)
+    implementation(libs.serialization.json)
+    implementation(libs.commons.net)
+    implementation(libs.smbj)
+    implementation(libs.dcerpc)
+    implementation(libs.okhttp)
+    implementation(libs.play.auth)
 
     debugImplementation(libs.compose.test.manifest)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    testImplementation(libs.ftpserver)
+    testImplementation(libs.conscrypt)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.compose.test)
 }

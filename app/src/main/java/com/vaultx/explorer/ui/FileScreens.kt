@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -23,8 +21,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,16 +30,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -58,12 +47,11 @@ import com.vaultx.explorer.core.SortOrder
 import com.vaultx.explorer.core.listFolder
 import com.vaultx.explorer.core.summarize
 import com.vaultx.explorer.data.AppContainer
-import com.vaultx.explorer.data.Clipboard
 import java.io.File
 
 /** A screen of files with the selection bars that all of them share. */
 @Composable
-private fun FileScreen(
+internal fun FileScreen(
     items: List<FileItem>,
     actions: FileActions,
     inFolder: Boolean,
@@ -111,6 +99,7 @@ fun BrowseScreen(
     val load by viewModel { LoadViewModel(container) { listFolder(folder, it.sort, it.showHidden) } }.state.collectWhenStill()
     val settings by container.settings.browse.collectAsStateWithLifecycle()
     val clipboard by container.clipboard.collectAsStateWithLifecycle()
+    val picked by container.remote.picked.collectAsStateWithLifecycle()
     val root = remember(folder) { container.volumes.rootOf(folder) ?: folder }
     val rootLabel = remember(root) { container.volumes.labelFor(root) }
 
@@ -134,7 +123,8 @@ fun BrowseScreen(
         },
         belowBar = { if (folder != root) Breadcrumbs(root, rootLabel, folder, onFolder) },
         bottomBar = { visible ->
-            SlidingPanel(clipboard.takeIf { visible }) { PasteBar(it, onCancel = { container.clipboard.value = null }) { actions.paste(folder) } }
+            SlidingPanel(clipboard.takeIf { visible }) { PasteBar(it.files.size, it.move, onCancel = { container.clipboard.value = null }) { actions.paste(folder) } }
+            SlidingPanel(picked.takeIf { visible }) { pick -> PasteBar(pick.items.size, false, { container.remote.picked.value = null }) { actions.download(pick, folder) } }
         },
     ) { modifier, selection ->
         when (val state = load) {
@@ -186,7 +176,7 @@ private fun Breadcrumbs(root: File, rootLabel: String, folder: File, onFolder: (
 }
 
 @Composable
-private fun SortMenu(sort: SortOrder, onSort: (SortOrder) -> Unit) {
+internal fun SortMenu(sort: SortOrder, onSort: (SortOrder) -> Unit) {
     var open by remember { mutableStateOf(false) }
     GlyphButton(R.drawable.ic_sort, R.string.sort) { open = true }
     DropdownMenu(open, { open = false }) {
@@ -215,109 +205,16 @@ private fun SortMenu(sort: SortOrder, onSort: (SortOrder) -> Unit) {
 }
 
 @Composable
-private fun PasteBar(clipboard: Clipboard, onCancel: () -> Unit, onPaste: () -> Unit) = BottomPanel {
-    val count = clipboard.files.size
+internal fun PasteBar(count: Int, move: Boolean, onCancel: () -> Unit, onPaste: () -> Unit) = BottomPanel {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
         Text(
-            pluralStringResource(if (clipboard.move) R.plurals.paste_move else R.plurals.paste_copy, count, count),
+            pluralStringResource(if (move) R.plurals.paste_move else R.plurals.paste_copy, count, count),
             style = MaterialTheme.typography.titleSmall,
         )
         Text(stringResource(R.string.paste_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End)) {
             TextButton(onCancel) { Text(stringResource(R.string.cancel)) }
-            Button(onPaste) { Text(stringResource(if (clipboard.move) R.string.move_here else R.string.copy_here)) }
-        }
-    }
-}
-
-@Composable
-fun SearchScreen(container: AppContainer, actions: FileActions, scope: SearchScope, onPickedUp: () -> Unit, onBack: () -> Unit) {
-    val model = viewModel { SearchViewModel(container, scope) }
-    val query by model.query.collectAsStateWithLifecycle()
-    val results by model.results.collectAsStateWithLifecycle()
-    val focus = remember { FocusRequester() }
-    var asked by rememberSaveable { mutableStateOf(false) }
-    val keyboard = LocalSoftwareKeyboardController.current
-    val place = when (scope) {
-        SearchScope.Everywhere -> null
-        is SearchScope.Folder -> remember(scope) {
-            val root = container.volumes.rootOf(scope.folder)
-            if (scope.folder == root) container.volumes.labelFor(root) else scope.folder.name
-        }
-        is SearchScope.Category -> stringResource(scope.category.label)
-        is SearchScope.Social -> stringResource(scope.app.label)
-    }
-    val hint = if (place == null) stringResource(R.string.search_hint_all) else stringResource(R.string.search_hint, place)
-
-    FileScreen(
-        items = results.items,
-        actions = actions,
-        inFolder = false,
-        onPickedUp = onPickedUp,
-        topBar = { selection ->
-            ScreenBar(
-                title = {
-                    TextField(
-                        value = query,
-                        onValueChange = { model.query.value = it },
-                        modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = hint },
-                        placeholder = { Text(hint, maxLines = 1) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-                        trailingIcon = {
-                            if (query.isNotEmpty()) GlyphButton(R.drawable.ic_close, R.string.clear) { model.query.value = "" }
-                        },
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                        ),
-                    )
-                    LaunchedEffect(Unit) {
-                        // Not again when coming back from a result.
-                        if (!asked) focus.requestFocus()
-                        asked = true
-                    }
-                },
-                onBack = onBack,
-            ) {
-                if (results.items.isNotEmpty()) MoreMenu { entry ->
-                    entry(R.string.select) {
-                        keyboard?.hide()
-                        selection.start()
-                    }
-                }
-            }
-        },
-    ) { modifier, selection ->
-        Column(modifier) {
-            if (query.isBlank()) {
-                EmptyState(R.drawable.ic_search, stringResource(R.string.search_start))
-                return@Column
-            }
-            if (results.items.isEmpty() && !results.busy && results.query == query.trim()) {
-                EmptyState(R.drawable.ic_search_off, stringResource(R.string.search_none, results.query))
-                return@Column
-            }
-            val count = results.items.size
-            Text(
-                when {
-                    results.busy || results.query != query.trim() -> stringResource(R.string.search_busy)
-                    count == SEARCH_LIMIT -> stringResource(R.string.search_limit, SEARCH_LIMIT)
-                    else -> pluralStringResource(R.plurals.search_found, count, count)
-                },
-                Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            FileCollection(results.items, grid = false, selection, { keyboard?.hide(); actions.open(it) }) { item ->
-                // Where a file is says more here than its size.
-                val root = container.volumes.rootOf(item.file)
-                val place = root?.let { item.file.parentFile?.relativeTo(it)?.path }.orEmpty()
-                place.ifEmpty { root?.let(container.volumes::labelFor).orEmpty() }
-            }
+            Button(onPaste) { Text(stringResource(if (move) R.string.move_here else R.string.copy_here)) }
         }
     }
 }

@@ -46,12 +46,14 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.vaultx.explorer.R
+import com.vaultx.explorer.core.ArchivedFile
 import com.vaultx.explorer.core.ConflictChoice
 import com.vaultx.explorer.core.DuplicateGroup
 import com.vaultx.explorer.core.FileCategory
 import com.vaultx.explorer.core.FileItem
 import com.vaultx.explorer.core.Measure
 import com.vaultx.explorer.core.NameResult
+import com.vaultx.explorer.core.NoSpaceException
 import com.vaultx.explorer.core.TrashEntry
 import com.vaultx.explorer.core.VaultEntry
 import com.vaultx.explorer.core.findConflicts
@@ -60,11 +62,13 @@ import com.vaultx.explorer.core.measure
 import com.vaultx.explorer.core.safeToDelete
 import com.vaultx.explorer.data.AppContainer
 import com.vaultx.explorer.data.Clipboard
+import com.vaultx.explorer.data.remote.RemotePick
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.util.ArrayList
 
 private const val SHARE_LIMIT = 200
@@ -102,14 +106,16 @@ class FileActions(
         // Android ignores install requests from apps that do not declare that permission.
         if (item.category == FileCategory.APP) return say(R.string.open_apk).let {}
         if (item.file.extension.equals("zip", ignoreCase = true)) {
+            // A file that VaultX compressed itself, found by search or in the explorer, opens like the file it was.
+            container.archive.files.entryOf(item)?.takeIf { it.packed }?.let { return openArchived(it) }
             dialog = FileDialog.Extract(item.file)
             return
         }
         openElsewhere(item.file, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
     }
 
-    /** Another app gets to read this one file. It cannot see the rest of the vault. */
-    fun openFromVault(item: FileItem) = openElsewhere(item.file, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    /** Another app gets to read this one file. It cannot see the rest of the vault, or change what is on a server. */
+    fun openReadOnly(file: File) = openElsewhere(file, Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
     private fun openElsewhere(file: File, access: Int) {
         val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri(file), mimeType(file)).addFlags(access)
@@ -170,6 +176,28 @@ class FileActions(
     }
 
     fun restore(entries: List<TrashEntry>) = orBusy(container.runner.restore(entries))
+    fun archiveNow() = orBusy(container.archive.runNow())
+    fun restoreArchived(entries: List<ArchivedFile>) = orBusy(container.archive.restore(entries))
+
+    fun undoArchive(stored: List<File>) {
+        scope.launch {
+            val all = withContext(Dispatchers.IO) { container.archive.files.entries() }
+            restoreArchived(stored.toSet().let { wanted -> all.filter { it.stored in wanted } })
+        }
+    }
+
+    /** A compressed file is unpacked to a passing copy first, which the other app can only read. */
+    fun openArchived(entry: ArchivedFile) {
+        if (!entry.packed) return open(FileItem(entry.stored, false, entry.size, entry.modifiedAt))
+        scope.launch {
+            try {
+                openElsewhere(withContext(Dispatchers.IO) { container.archive.preview(entry) }, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (e: IOException) {
+                say(if (e is NoSpaceException) R.string.why_space else R.string.archive_open_failed)
+            }
+        }
+    }
+
     fun showFolderOf(file: File) { file.parentFile?.let(openFolder) }
 
     fun pickUp(files: List<File>, move: Boolean): Boolean {
@@ -177,8 +205,13 @@ class FileActions(
             say(R.string.protected_items)
             return false
         }
+        container.remote.picked.value = null
         container.clipboard.value = Clipboard(files, move)
         return true
+    }
+
+    fun download(pick: RemotePick, destination: File) {
+        if (container.remote.startDownload(pick, destination)) container.remote.picked.value = null else say(R.string.busy)
     }
 
     fun paste(destination: File) {
@@ -291,7 +324,7 @@ private fun measured(files: List<File>): Measure? =
     produceState<Measure?>(null, files) { value = withContext(Dispatchers.IO) { measure(files) } }.value
 
 @Composable
-private fun ConfirmDialog(title: String, body: String, confirm: Int, onClose: () -> Unit, onConfirm: () -> Unit) {
+fun ConfirmDialog(title: String, body: String, confirm: Int, onClose: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(title) },
@@ -307,7 +340,7 @@ private fun ConfirmDialog(title: String, body: String, confirm: Int, onClose: ()
 }
 
 @Composable
-private fun NameDialog(
+internal fun NameDialog(
     title: Int,
     label: Int,
     confirm: Int,

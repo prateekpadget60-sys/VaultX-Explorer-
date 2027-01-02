@@ -55,6 +55,7 @@ import com.vaultx.explorer.core.HOME_CATEGORIES
 import com.vaultx.explorer.core.InstalledSocialApp
 import com.vaultx.explorer.core.Measure
 import com.vaultx.explorer.core.SocialApp
+import com.vaultx.explorer.core.remote.RemoteKind
 import com.vaultx.explorer.core.storageSegments
 import com.vaultx.explorer.core.summarize
 import com.vaultx.explorer.data.AppContainer
@@ -72,8 +73,11 @@ fun HomeScreen(
     onSocial: (SocialApp) -> Unit,
     onCategory: (FileCategory) -> Unit,
     onVolume: (Volume) -> Unit,
+    onRemote: () -> Unit,
     onVault: () -> Unit,
     onDuplicates: () -> Unit,
+    onShare: () -> Unit,
+    onArchive: () -> Unit,
     onTrash: () -> Unit,
     onSearch: () -> Unit,
 ) {
@@ -90,9 +94,7 @@ fun HomeScreen(
 
     Scaffold(
         topBar = {
-            ScreenBar({ Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall) }, onBack = null) {
-                GlyphButton(R.drawable.ic_search, R.string.search, onClick = onSearch)
-            }
+            ScreenBar({ Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall) }, onBack = null)
         },
         snackbarHost = { Snackbars() },
     ) { padding ->
@@ -106,6 +108,7 @@ fun HomeScreen(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            SearchBox(onSearch, Modifier.appear(0))
             Column(Modifier.appear(0)) {
                 SectionTitle(stringResource(R.string.social_title))
                 SocialRow(state.social, onSocial)
@@ -114,19 +117,44 @@ fun HomeScreen(
             phone.forEach { volume -> PhoneCard(volume, summaries?.let { it[volume.root].orEmpty() }, Modifier.appear(1)) { onVolume(volume) } }
             others.forEach { volume -> VolumeCard(volume, summaries?.get(volume.root), Modifier.appear(1)) { onVolume(volume) } }
             CategoryTiles(summaries, onCategory, Modifier.appear(2))
-            Column(Modifier.padding(horizontal = 12.dp).appear(3), RowGap) {
-                ToolRow(R.drawable.ic_lock, R.string.vault_title, stringResource(R.string.vault_home), Place(0, 3), onVault)
-                ToolRow(R.drawable.ic_content_copy, R.string.duplicates_title, stringResource(R.string.duplicates_home), Place(1, 3), onDuplicates)
-                ToolRow(
-                    R.drawable.ic_delete,
-                    R.string.trash_title,
-                    if (state.trash.fileCount == 0) stringResource(R.string.trash_home_empty) else countAndSize(state.trash),
-                    Place(2, 3),
-                    onTrash,
-                )
+            Column(Modifier.appear(3)) {
+                SectionTitle(stringResource(R.string.home_connect))
+                Column(Modifier.padding(horizontal = 12.dp), RowGap) {
+                    ShareRow(container, Place(0, 2), onShare)
+                    ToolRow(R.drawable.ic_cloud, R.string.remote_title, remoteSummary(container), Place(1, 2), onRemote)
+                }
+            }
+            Column(Modifier.appear(4)) {
+                SectionTitle(stringResource(R.string.home_tools))
+                Column(Modifier.padding(horizontal = 12.dp), RowGap) {
+                    ToolRow(R.drawable.ic_lock, R.string.vault_title, stringResource(R.string.vault_home), Place(0, 4), onVault)
+                    ToolRow(R.drawable.ic_inventory, R.string.archive_title, stringResource(R.string.archive_home), Place(1, 4), onArchive)
+                    ToolRow(R.drawable.ic_content_copy, R.string.duplicates_title, stringResource(R.string.duplicates_home), Place(2, 4), onDuplicates)
+                    ToolRow(
+                        R.drawable.ic_delete,
+                        R.string.trash_title,
+                        if (state.trash.fileCount == 0) stringResource(R.string.trash_home_empty) else countAndSize(state.trash),
+                        Place(3, 4),
+                        onTrash,
+                    )
+                }
             }
         }
     }
+}
+
+/** Names cloud storage only in versions that are registered for it. */
+@Composable
+private fun remoteSummary(container: AppContainer): String {
+    val cloud = container.remote.isAvailable(RemoteKind.GOOGLE_DRIVE) || container.remote.isAvailable(RemoteKind.ONEDRIVE)
+    return stringResource(if (cloud) R.string.remote_home else R.string.remote_home_no_cloud)
+}
+
+/** Reads the state of sharing by itself, so that a device connecting does not redraw all of Home. */
+@Composable
+private fun ShareRow(container: AppContainer, place: Place, onClick: () -> Unit) {
+    val sharing by container.share.state.collectWhenStill()
+    ToolRow(R.drawable.ic_devices, R.string.share_title, shareSummary(sharing), place, onClick)
 }
 
 @Composable

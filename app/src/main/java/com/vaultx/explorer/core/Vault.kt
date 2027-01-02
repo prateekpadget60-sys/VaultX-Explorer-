@@ -1,7 +1,6 @@
 package com.vaultx.explorer.core
 
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
 import java.util.Properties
 import java.util.UUID
@@ -130,21 +129,4 @@ class Vault(
             stored = stored,
         )
     }
-}
-
-/** Copies, and waits until the bytes are on the storage and not only in memory. */
-private fun copyDurably(source: File, target: File, onBytes: (Long) -> Unit) {
-    source.inputStream().use { input ->
-        FileOutputStream(target).use { output ->
-            val buffer = ByteArray(128 * 1024)
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                output.write(buffer, 0, read)
-                onBytes(read.toLong())
-            }
-            output.fd.sync()
-        }
-    }
-    target.setLastModified(source.lastModified())
 }
