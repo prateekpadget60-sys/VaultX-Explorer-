@@ -72,6 +72,7 @@ in `vaultx.oneDriveClientId`.
 
 - Put `upload-key.properties` next to this file, with `storeFile` (a path from this folder), `storePassword`, `keyAlias` and `keyPassword`.
   Git ignores it and the key. Then `./gradlew bundleRelease` makes the signed file for Google Play, and `./gradlew assembleRelease` a signed APK.
+  On Windows, `build-release.bat` makes both and puts them in `release`.
 - Raise `versionCode` in `app/build.gradle.kts` for every upload. Google Play accepts each number once.
 - Set `filepitara.contactEmail` to a public address. The privacy policy and Settings leave the contact out while it is empty.
 - The privacy policy is in `strings.xml` (`privacy_…`). Google Play also needs it on a public web page with the same text. Change both, and its date, together.
