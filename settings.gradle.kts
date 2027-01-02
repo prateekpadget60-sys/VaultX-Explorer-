@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "VaultX"
+rootProject.name = "FilePitara"
 include(":app")

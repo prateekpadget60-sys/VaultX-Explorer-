@@ -15,7 +15,7 @@ data class MicrosoftTokens(val access: String, val refresh: String, val validSec
 data class PendingSignIn(val state: String, val verifier: String, /** Signs in again to this connection, or adds a new one. */ val connectionId: String? = null)
 
 /**
- * Sign-in in the phone's browser, so VaultX never sees the password. The app has no secret of its own: the verifier
+ * Sign-in in the phone's browser, so FilePitara never sees the password. The app has no secret of its own: the verifier
  * (PKCE) proves that the app that started the sign-in is the one that finishes it.
  */
 class MicrosoftSignIn(private val clientId: String, private val server: String = "https://login.microsoftonline.com/common/oauth2/v2.0") {
@@ -62,7 +62,7 @@ class MicrosoftSignIn(private val clientId: String, private val server: String =
 
     companion object {
         /** Also in AndroidManifest.xml, and in the app registration at Microsoft. */
-        const val REDIRECT = "com.vaultx.explorer://onedrive"
+        const val REDIRECT = "com.filepitara.app://onedrive"
         private const val SCOPES = "User.Read Files.ReadWrite offline_access"
     }
 }

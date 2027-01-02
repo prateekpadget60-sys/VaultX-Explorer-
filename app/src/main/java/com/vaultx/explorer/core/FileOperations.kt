@@ -22,8 +22,8 @@ sealed interface NameResult {
     data class Rejected(val problem: NameProblem) : NameResult
 }
 
-internal const val PARTIAL_COPY = ".vaultx-part-"
-private const val MOVING = ".vaultx-moving-"
+internal const val PARTIAL_COPY = ".filepitara-part-"
+private const val MOVING = ".filepitara-moving-"
 
 /** Characters that FAT and exFAT memory cards refuse, so names stay valid when files are copied to one. */
 internal const val BAD_CHARACTERS = "\"*/:<>?\\|"

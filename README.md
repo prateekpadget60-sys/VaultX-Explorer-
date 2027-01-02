@@ -1,4 +1,4 @@
-# VaultX
+# FilePitara
 
 A file explorer for Android 11 and later. Kotlin, Jetpack Compose. It has no account, no ads and no server of its own. The network is used only for what the user turns on or adds.
 
@@ -7,15 +7,23 @@ A file explorer for Android 11 and later. Kotlin, Jetpack Compose. It has no acc
 - **Home**: folders of the social apps on the phone, then storage use, photos, videos, audio, documents and the trash bin
 - **Explorer**: browse phone storage, memory cards and USB drives that Android mounts; sort, search, copy, move, rename, share, create folders
 - **Search**: from Home across the whole phone, or inside a folder, a type of file or an app. Results show while typing, narrowed by type, date and size. Recent searches stay on the phone.
-- **Trash bin**: deleted files wait 30 days in a hidden `.VaultXTrash` folder on their own volume and can be restored
-- **Private vault**: files move into the app's own storage, where other apps can't see them, and open with the phone's fingerprint, PIN, pattern or password. They are not encrypted a second time by VaultX, and uninstalling deletes them.
+- **Trash bin**: deleted files wait 30 days in a hidden `.FilePitaraTrash` folder on their own volume and can be restored
+- **Private vault**: files move into the app's own storage, where other apps can't see them, and open with the phone's fingerprint, PIN, pattern or password. They are not encrypted a second time by FilePitara, and uninstalling deletes them.
 - **Zip**: compress files and folders with an optional password (AES-256), and extract zip files
-- **Auto-archive**: off until turned on. Once a day, moves files that have not changed for a chosen time from chosen folders into the visible folder `VaultX Archive`, on the same storage or a memory card. Files keep their path in there, which is how they are restored. What compresses well becomes a zip named `NAME.vaultx.zip`
+- **Auto-archive**: off until turned on. Once a day, moves files that have not changed for a chosen time from chosen folders into the visible folder `FilePitara Archive`, on the same storage or a memory card. Files keep their path in there, which is how they are restored. What compresses well becomes a zip named `NAME.filepitara.zip`
 - **Duplicate files**: finds files with identical contents and always leaves at least one copy
 - **Network and cloud**: browse shared folders (SMB 2 and 3), FTP and FTPS servers, Google Drive and OneDrive; copy files both ways, open, rename, delete and create folders. Passwords and sign-ins are encrypted with a key in Android's keystore
 - **View on PC or TV**: shows the files in any browser on the same Wi-Fi, see below
 
+- **Settings**: hidden files, file access, the privacy policy and the licences of the libraries
+
 The cleaner and the apps screen come next.
+
+## Names
+
+The app was called VaultX until 0.5.1. The store version is `com.filepitara.app`. Previews stay `com.vaultx.explorer.preview`, so that they
+install over the earlier ones and keep the vault. The code stays in the package `com.vaultx.explorer`, which nobody sees. On first start the
+app renames the folders `.VaultXTrash` and `VaultX Archive`, and still reads `.vaultx.zip` files in the archive.
 
 ## View on PC or TV
 
@@ -47,17 +55,24 @@ signed with the same key, so to build from several machines put a `keystore.prop
 
 ### Google Drive and OneDrive
 
-Both stay switched off until the app is registered. No secret is involved in either, so the settings are in `gradle.properties`.
+Release builds hide both until `filepitara.cloudInStore=true`, because before Google has approved the sign-in it works for test users only.
+Debug and preview builds show each one as soon as the app is registered for it. No secret is involved in either, so the settings are in `gradle.properties`.
 
 **Google Drive.** In the [Google Cloud console](https://console.cloud.google.com/), create a project and enable the Google Drive API. Fill in
 the Google Auth Platform pages with audience "External" and add the scope `https://www.googleapis.com/auth/drive`. Then create an OAuth client of
 type "Android" for each package name and signing key that should work: `com.vaultx.explorer.preview` with the SHA-1 of the test key for
-previews, `com.vaultx.explorer` with the SHA-1 of the release key later. Set `vaultx.googleDrive=true`. In testing, only listed test users can sign in,
+previews, `com.filepitara.app` with the SHA-1 of the release key later. Set `vaultx.googleDrive=true`. In testing, only listed test users can sign in,
 and they have to again every 7 days. A public release needs Google's verification, because full Drive access is a restricted scope.
 
 **OneDrive.** In the [Microsoft Entra admin center](https://entra.microsoft.com/), register an app for "Any Entra ID Tenant + Personal Microsoft accounts".
-Under Authentication, add a redirect URI for "Mobile and desktop applications": `com.vaultx.explorer://onedrive`. Put the application (client) ID
+Under Authentication, add a redirect URI for "Mobile and desktop applications": `com.filepitara.app://onedrive`. Put the application (client) ID
 in `vaultx.oneDriveClientId`.
+
+### Before a release
+
+- Set `filepitara.contactEmail` to a public address. The privacy policy and Settings leave the contact out while it is empty.
+- The privacy policy is in `strings.xml` (`privacy_…`). Google Play also needs it on a public web page with the same text. Change both, and its date, together.
+- After adding a library, add it to `LICENSED` in `SettingsScreen.kt` with its text in `assets/licenses`.
 
 ### Tests against real servers
 

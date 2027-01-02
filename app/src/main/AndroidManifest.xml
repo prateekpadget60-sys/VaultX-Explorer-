@@ -44,7 +44,7 @@
     </queries>
 
     <!--
-        The private vault lives in the app's own storage. hasFragileUserData makes Android offer to keep it when VaultX is
+        The private vault lives in the app's own storage. hasFragileUserData makes Android offer to keep it when FilePitara is
         uninstalled, and manageSpaceActivity replaces the "Clear storage" button that would empty it.
     -->
     <application
@@ -81,7 +81,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="com.vaultx.explorer" android:host="onedrive" />
+                <data android:scheme="com.filepitara.app" android:host="onedrive" />
             </intent-filter>
         </activity>
 

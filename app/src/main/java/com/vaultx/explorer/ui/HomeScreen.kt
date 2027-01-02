@@ -55,7 +55,6 @@ import com.vaultx.explorer.core.HOME_CATEGORIES
 import com.vaultx.explorer.core.InstalledSocialApp
 import com.vaultx.explorer.core.Measure
 import com.vaultx.explorer.core.SocialApp
-import com.vaultx.explorer.core.remote.RemoteKind
 import com.vaultx.explorer.core.storageSegments
 import com.vaultx.explorer.core.summarize
 import com.vaultx.explorer.data.AppContainer
@@ -80,6 +79,7 @@ fun HomeScreen(
     onArchive: () -> Unit,
     onTrash: () -> Unit,
     onSearch: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val home by viewModel(key = "home") {
         LoadViewModel(container) {
@@ -94,7 +94,9 @@ fun HomeScreen(
 
     Scaffold(
         topBar = {
-            ScreenBar({ Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall) }, onBack = null)
+            ScreenBar({ Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall) }, onBack = null) {
+                GlyphButton(R.drawable.ic_settings, R.string.settings, onClick = onSettings)
+            }
         },
         snackbarHost = { Snackbars() },
     ) { padding ->
@@ -146,8 +148,7 @@ fun HomeScreen(
 /** Names cloud storage only in versions that are registered for it. */
 @Composable
 private fun remoteSummary(container: AppContainer): String {
-    val cloud = container.remote.isAvailable(RemoteKind.GOOGLE_DRIVE) || container.remote.isAvailable(RemoteKind.ONEDRIVE)
-    return stringResource(if (cloud) R.string.remote_home else R.string.remote_home_no_cloud)
+    return stringResource(if (container.remote.hasCloud) R.string.remote_home else R.string.remote_home_no_cloud)
 }
 
 /** Reads the state of sharing by itself, so that a device connecting does not redraw all of Home. */
@@ -217,7 +218,7 @@ fun SocialIcon(app: SocialApp, size: Dp, modifier: Modifier = Modifier) {
 /** Reading an icon out of another app takes long enough to hold up an animation, so it happens once and in the background. */
 private val loadedIcons = ConcurrentHashMap<String, ImageBitmap>()
 
-/** The app's own icon from the phone, so VaultX ships no other company's logo. */
+/** The app's own icon from the phone, so FilePitara ships no other company's logo. */
 private fun appIcon(context: Context, packageName: String): ImageBitmap? =
     runCatching { context.packageManager.getApplicationIcon(packageName).toBitmap(156, 156).asImageBitmap() }.getOrNull()
 

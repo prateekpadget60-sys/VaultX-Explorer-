@@ -24,7 +24,7 @@ internal val RemoteKind.icon: Int
     get() = when (this) {
         RemoteKind.FTP -> R.drawable.ic_dns
         RemoteKind.SMB -> R.drawable.ic_computer
-        // One icon for both, so VaultX ships no other company's logo.
+        // One icon for both, so FilePitara ships no other company's logo.
         RemoteKind.GOOGLE_DRIVE, RemoteKind.ONEDRIVE -> R.drawable.ic_cloud
     }
 

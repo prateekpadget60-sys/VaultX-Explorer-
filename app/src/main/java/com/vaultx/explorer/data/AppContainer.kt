@@ -9,6 +9,7 @@ import com.vaultx.explorer.core.InstalledSocialApp
 import com.vaultx.explorer.core.OperationRunner
 import com.vaultx.explorer.core.TrashRepository
 import com.vaultx.explorer.core.Vault
+import com.vaultx.explorer.core.adoptOldFolders
 import com.vaultx.explorer.core.installedSocialApps
 import com.vaultx.explorer.core.remote.SecretBox
 import com.vaultx.explorer.data.remote.KeystoreBox
@@ -74,6 +75,9 @@ class AppContainer(private val context: Context, secrets: SecretBox = KeystoreBo
     fun purgeTrash() {
         scope.launch(Dispatchers.IO) { if (trash.purgeExpired() > 0) runner.filesChanged() }
     }
+
+    /** Whether there is file access. If so, also readies the trash bin and the archive, so ask this before using either. */
+    fun openStorage(): Boolean = hasFileAccess().also { if (it) adoptOldFolders(volumes.roots()) }
 
     fun hasFileAccess(): Boolean = Environment.isExternalStorageManager()
 

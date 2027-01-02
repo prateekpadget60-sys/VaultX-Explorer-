@@ -1,6 +1,7 @@
 package com.vaultx.explorer.ui
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -93,14 +94,18 @@ import kotlinx.serialization.Serializable
 @Serializable data object ShareRoute
 @Serializable data object ArchiveRoute
 @Serializable data object ArchivedFilesRoute
+@Serializable data object SettingsRoute
+@Serializable data object PrivacyRoute
+@Serializable data object LicensesRoute
+@Serializable data class LicenseRoute(val index: Int)
 
 @Composable
 fun VaultXRoot(container: AppContainer) {
     VaultXTheme {
         Surface(Modifier.fillMaxSize()) {
-            var allowed by remember { mutableStateOf(container.hasFileAccess()) }
+            var allowed by remember { mutableStateOf(container.openStorage()) }
             LifecycleResumeEffect(Unit) {
-                allowed = container.hasFileAccess()
+                allowed = container.openStorage()
                 // Files may have changed while another app was in front.
                 container.runner.filesChanged()
                 onPauseOrDispose {}
@@ -140,17 +145,20 @@ private fun AccessScreen() {
         )
         Spacer(Modifier.height(12.dp))
         Button(
-            onClick = {
-                val own = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.fromParts("package", context.packageName, null))
-                try {
-                    context.startActivity(own)
-                } catch (_: ActivityNotFoundException) {
-                    // Some phones only have the list of all apps.
-                    context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
-                }
-            },
+            onClick = { openFileAccess(context) },
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) { Text(stringResource(R.string.access_button)) }
+    }
+}
+
+/** Android's own switch for file access. */
+internal fun openFileAccess(context: Context) {
+    val own = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.fromParts("package", context.packageName, null))
+    try {
+        context.startActivity(own)
+    } catch (_: ActivityNotFoundException) {
+        // Some phones only have the list of all apps.
+        context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
     }
 }
 
@@ -298,6 +306,7 @@ private fun Screens(nav: NavHostController, container: AppContainer, actions: Fi
                 onShare = { nav.navigate(ShareRoute) },
                 onTrash = { nav.navigate(TrashRoute) },
                 onSearch = { nav.navigate(SearchRoute()) },
+                onSettings = { nav.navigate(SettingsRoute) },
             )
         }
         NavHost(
@@ -338,6 +347,10 @@ private fun NavGraphBuilder.screens(nav: NavHostController, container: AppContai
     screen<ShareRoute> { ShareScreen(container.share, back) }
     screen<ArchiveRoute> { ArchiveScreen(container, actions, { nav.navigate(ArchivedFilesRoute) }, back) }
     screen<ArchivedFilesRoute> { ArchivedFilesScreen(container, actions, back) }
+    screen<SettingsRoute> { SettingsScreen(container, { nav.navigate(PrivacyRoute) }, { nav.navigate(LicensesRoute) }, back) }
+    screen<PrivacyRoute> { PrivacyScreen(cloud = container.remote.hasCloud, back) }
+    screen<LicensesRoute> { LicensesScreen({ nav.navigate(LicenseRoute(it)) }, back) }
+    screen<LicenseRoute> { LicenseScreen(LICENSED[it.toRoute<LicenseRoute>().index], back) }
 }
 
 internal inline fun <reified T : Any> NavGraphBuilder.screen(crossinline content: @Composable (NavBackStackEntry) -> Unit) =

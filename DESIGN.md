@@ -1,6 +1,6 @@
-# VaultX design system
+# FilePitara design system
 
-The idea: a vault door. Storage is a dial with ticks, the same dial frames every empty screen, and one deep green card holds the number people open the app for. Everything else stays quiet.
+The idea: a pitara, the box that treasures are kept in, with the dial of a vault door as its lock. The app icon shows both. Storage is a dial with ticks, the same dial frames every empty screen, and one deep green card holds the number people open the app for. Everything else stays quiet.
 
 Tokens have three levels: raw colours (`Palette`, private in `ui/Theme.kt`), roles (`MaterialTheme.colorScheme` and `LocalHero`), and components. Screens use roles and components, never raw colours.
 
@@ -49,6 +49,7 @@ Corners: 12 dp thumbnails, 16 dp buttons in panels, 20 dp cards, 28 dp storage c
 | `SummaryCard` | `Components.kt` | The one number that matters, at the top of a list |
 | `ItemRow` with `Place` | `Components.kt` | Rows. `Place` says where in its group a row is. |
 | `KindTile` | `remote/RemoteLook.kt` | A server, a computer or cloud storage. Clouds share one icon, no brand logos. |
+| `SettingRow` | `SettingsScreen.kt` | A line of settings: a title, one line on what it does, and a switch or an arrow |
 | `SearchBox` | `SearchScreen.kt` | The way into search, on Home. Looks like a text field but opens the search screen. |
 | Filter chips with a menu | `SearchScreen.kt` | Type, date and size. A chip in use shows its value in place of its name. |
 | `SwappingBar`, `SlidingPanel` | `Components.kt`, `Motion.kt` | Top bars that change; bottom panels that come and go |

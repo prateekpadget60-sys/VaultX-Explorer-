@@ -5,7 +5,7 @@
 # The FTP library picks its listing parser by name.
 -keep class org.apache.commons.net.ftp.parser.** { *; }
 
-# Parts of these libraries that Android does not have and VaultX does not use.
+# Parts of these libraries that Android does not have and FilePitara does not use.
 -dontwarn javax.el.**
 -dontwarn org.ietf.jgss.**
 -dontwarn javax.security.auth.login.**

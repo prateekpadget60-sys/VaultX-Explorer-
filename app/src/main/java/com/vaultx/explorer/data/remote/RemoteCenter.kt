@@ -75,6 +75,8 @@ class RemoteCenter(
         RemoteKind.ONEDRIVE -> BuildConfig.ONEDRIVE_CLIENT_ID.isNotEmpty()
     }
 
+    val hasCloud get() = isAvailable(RemoteKind.GOOGLE_DRIVE) || isAvailable(RemoteKind.ONEDRIVE)
+
     // --- Opening connections
 
     fun open(connection: Connection): RemoteStorage = explained {
@@ -264,7 +266,7 @@ class RemoteCenter(
     /** The address to open in the browser. */
     fun beginMicrosoft(connectionId: String? = null): String {
         val pending = microsoft.begin(connectionId)
-        // Android may close VaultX while the browser is in front.
+        // Android may close FilePitara while the browser is in front.
         pendingFile.writeBytes(secrets.seal(Json.encodeToString(pending).encodeToByteArray()))
         return microsoft.address(pending).toString()
     }

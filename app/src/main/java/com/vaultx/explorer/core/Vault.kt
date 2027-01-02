@@ -16,7 +16,7 @@ data class VaultEntry(
 )
 
 /**
- * Files kept in VaultX's own private folder, which Android closes to every other app.
+ * Files kept in FilePitara's own private folder, which Android closes to every other app.
  * Unlocking is the job of the screen that shows them.
  *
  * Layout: files/ID/NAME is the file, info/ID records where it came from, and incoming/ID is an unfinished copy.

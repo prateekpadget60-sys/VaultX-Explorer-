@@ -176,7 +176,7 @@ class ArchiveTest {
         val bytes = entry.stored.readBytes().also { b -> for (i in 2_000..2_100) b[i] = 0 }
         entry.stored.writeBytes(bytes)
         try { archive.restore(entry); fail() } catch (_: IOException) {}
-        assertEquals(setOf("phone/$ARCHIVE_FOLDER/Download/a.txt.vaultx.zip"), everything())
+        assertEquals(setOf("phone/$ARCHIVE_FOLDER/Download/a.txt.filepitara.zip"), everything())
     }
 
     @Test fun `a file that changes during the run stays`() {

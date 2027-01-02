@@ -20,15 +20,15 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.vaultx.explorer"
+        // The code keeps the package com.vaultx.explorer from before the app was called FilePitara. Nobody sees that one.
+        applicationId = "com.filepitara.app"
         minSdk = 30
         targetSdk = 36
-        versionCode = 9
-        versionName = "0.5.1"
+        versionCode = 10
+        versionName = "0.6.0"
 
-        // Set in gradle.properties once the app is registered with Google and Microsoft. See README.md.
-        buildConfigField("boolean", "GOOGLE_DRIVE", providers.gradleProperty("vaultx.googleDrive").getOrElse("false"))
-        buildConfigField("String", "ONEDRIVE_CLIENT_ID", "\"${providers.gradleProperty("vaultx.oneDriveClientId").getOrElse("")}\"")
+        // Shown in the privacy policy and under Settings. Set in gradle.properties. Left out of both while empty.
+        buildConfigField("String", "CONTACT_EMAIL", "\"${providers.gradleProperty("filepitara.contactEmail").getOrElse("")}\"")
     }
 
     signingConfigs {
@@ -45,8 +45,11 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            cloudStorage(on = true)
         }
         release {
+            // Off in the store until Google and Microsoft have approved the sign-in. Before that it works for test users only.
+            cloudStorage(on = providers.gradleProperty("filepitara.cloudInStore").getOrElse("false").toBoolean())
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -54,7 +57,7 @@ android {
         // The APK handed to testers: optimised like a release, signed with the test key.
         create("preview") {
             initWith(getByName("release"))
-            applicationIdSuffix = ".preview"
+            cloudStorage(on = true)
             versionNameSuffix = "-preview"
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
@@ -81,6 +84,19 @@ android {
             all { it.environment("LC_ALL", "C.UTF-8") }
         }
     }
+}
+
+androidComponents {
+    // Previews keep the name they were first installed under, so that updates keep the vault and the Google sign-in.
+    onVariants(selector().withBuildType("preview")) { it.applicationId.set("com.vaultx.explorer.preview") }
+}
+
+/** Both values are set in gradle.properties once the app is registered with Google and Microsoft. See README.md. */
+fun com.android.build.api.dsl.ApplicationBuildType.cloudStorage(on: Boolean) {
+    val drive = on && providers.gradleProperty("vaultx.googleDrive").getOrElse("false").toBoolean()
+    val oneDrive = if (on) providers.gradleProperty("vaultx.oneDriveClientId").getOrElse("") else ""
+    buildConfigField("boolean", "GOOGLE_DRIVE", drive.toString())
+    buildConfigField("String", "ONEDRIVE_CLIENT_ID", "\"$oneDrive\"")
 }
 
 dependencies {

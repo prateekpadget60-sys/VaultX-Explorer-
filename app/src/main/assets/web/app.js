@@ -1,4 +1,4 @@
-/* The page that VaultX shows on a PC or TV. Plain, old JavaScript, because the browsers of TVs are often years behind. */
+/* The page that FilePitara shows on a PC or TV. Plain, old JavaScript, because the browsers of TVs are often years behind. */
 (function () {
   'use strict';
 
@@ -66,7 +66,7 @@
     request.send(body);
   }
 
-  var GONE = 'The phone can’t be reached. Check that sharing is still on in VaultX and that both devices are on the same Wi-Fi.';
+  var GONE = 'The phone can’t be reached. Check that sharing is still on in FilePitara and that both devices are on the same Wi-Fi.';
 
   // The door
 
@@ -142,7 +142,7 @@
     ask('GET', 'api/home', null, function (answer) {
       home = answer;
       $('phone').textContent = home.phone;
-      document.title = home.phone + ' in VaultX';
+      document.title = home.phone + ' in FilePitara';
       var list = $('places');
       list.textContent = '';
       KINDS.forEach(function (kind) { list.appendChild(placeButton(ICONS[kind[0]], kind[1], null, { kind: kind[0] })); });

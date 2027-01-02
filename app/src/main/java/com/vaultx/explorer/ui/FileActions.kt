@@ -106,7 +106,7 @@ class FileActions(
         // Android ignores install requests from apps that do not declare that permission.
         if (item.category == FileCategory.APP) return say(R.string.open_apk).let {}
         if (item.file.extension.equals("zip", ignoreCase = true)) {
-            // A file that VaultX compressed itself, found by search or in the explorer, opens like the file it was.
+            // A file that FilePitara compressed itself, found by search or in the explorer, opens like the file it was.
             container.archive.files.entryOf(item)?.takeIf { it.packed }?.let { return openArchived(it) }
             dialog = FileDialog.Extract(item.file)
             return
