@@ -103,9 +103,9 @@ import kotlinx.serialization.Serializable
 fun VaultXRoot(container: AppContainer) {
     VaultXTheme {
         Surface(Modifier.fillMaxSize()) {
-            var allowed by remember { mutableStateOf(container.openStorage()) }
+            var allowed by remember { mutableStateOf(container.hasFileAccess()) }
             LifecycleResumeEffect(Unit) {
-                allowed = container.openStorage()
+                allowed = container.hasFileAccess()
                 // Files may have changed while another app was in front.
                 container.runner.filesChanged()
                 onPauseOrDispose {}

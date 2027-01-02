@@ -64,7 +64,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private class HomeState(val social: List<InstalledSocialApp>, val volumes: List<Volume>, val trash: Measure)
+private class HomeState(val social: List<InstalledSocialApp>, val volumes: List<Volume>)
 
 @Composable
 fun HomeScreen(
@@ -82,12 +82,12 @@ fun HomeScreen(
     onSettings: () -> Unit,
 ) {
     val home by viewModel(key = "home") {
-        LoadViewModel(container) {
-            val trash = container.trash.entries()
-            HomeState(container.socialApps(), container.volumes.list(), Measure(trash.size, trash.sumOf { it.size }))
-        }
+        LoadViewModel(container) { HomeState(container.socialApps(), container.volumes.list()) }
     }.state.collectWhenStill()
-    // Separate, because counting every file takes longer than the rest.
+    // Separate, because these take longer the more files there are, and Home must not wait for them.
+    val trashLoad by viewModel(key = "trash") {
+        LoadViewModel(container) { container.trash.entries().let { trash -> Measure(trash.size, trash.sumOf { it.size }) } }
+    }.state.collectWhenStill()
     val media by viewModel(key = "media") {
         LoadViewModel(container) { container.mediaIndex.files().groupBy { container.volumes.rootOf(it.file) }.mapValues { summarize(it.value) } }
     }.state.collectWhenStill()
@@ -106,6 +106,7 @@ fun HomeScreen(
             return@Scaffold
         }
         val summaries = (media as? Load.Ready)?.value
+        val trash = (trashLoad as? Load.Ready)?.value
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -135,7 +136,11 @@ fun HomeScreen(
                     ToolRow(
                         R.drawable.ic_delete,
                         R.string.trash_title,
-                        if (state.trash.fileCount == 0) stringResource(R.string.trash_home_empty) else countAndSize(state.trash),
+                        when {
+                            trash == null -> stringResource(R.string.counting)
+                            trash.fileCount == 0 -> stringResource(R.string.trash_home_empty)
+                            else -> countAndSize(trash)
+                        },
                         Place(3, 4),
                         onTrash,
                     )

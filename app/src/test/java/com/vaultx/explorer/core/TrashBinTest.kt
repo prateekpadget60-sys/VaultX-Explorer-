@@ -69,6 +69,12 @@ class TrashBinTest {
         assertEquals(1, bin.purgeExpired()); assertTrue(bin.entries().isEmpty())
     }
 
+    @Test(timeout = 10_000) fun `looking for expired files does not read the records of the others`() {
+        val e = bin.put(file("a")); blockReading(File(root, "$TRASH_FOLDER/info/${e.id}"))
+        now += 29 * day
+        assertEquals(0, bin.purgeExpired())
+    }
+
     @Test fun `a clock set back does not expire anything`() {
         bin.put(file("a")); now -= 400 * day
         assertEquals(0, bin.purgeExpired())
@@ -110,6 +116,12 @@ class TrashBinTest {
         val f = file("हिन्दी/a = b #1.txt"); bin.put(f)
         assertEquals(f, bin.entries().single().original)
     }
+}
+
+/** Replaces [record] with a pipe. Reading it then takes until someone writes to it, like a very slow memory card. */
+fun blockReading(record: File) {
+    record.delete()
+    assertEquals(0, ProcessBuilder("mkfifo", record.path).start().waitFor())
 }
 
 class DaysLeftTest {

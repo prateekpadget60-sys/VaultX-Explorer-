@@ -30,8 +30,8 @@ android {
         applicationId = "com.filepitara.app"
         minSdk = 30
         targetSdk = 36
-        versionCode = 10
-        versionName = "0.6.0"
+        versionCode = 11
+        versionName = "0.6.1"
 
         // Shown in the privacy policy and under Settings. Set in gradle.properties. Left out of both while empty.
         buildConfigField("String", "CONTACT_EMAIL", "\"${providers.gradleProperty("filepitara.contactEmail").getOrElse("")}\"")
